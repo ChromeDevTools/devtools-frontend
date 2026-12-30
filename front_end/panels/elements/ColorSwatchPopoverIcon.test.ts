@@ -8,9 +8,10 @@ import sinon from 'sinon';
 
 import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
+import type * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as ComputedStyle from '../../models/computed_style/computed_style.js';
-import {dispatchClickEvent, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
+import {dispatchClickEvent, doubleRaf, renderElementIntoDOM} from '../../testing/DOMHelpers.js';
 import {setupActionRegistry, setupGlobalTestUniverseHooks} from '../../testing/GlobalUniverseHelpers.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
@@ -138,5 +139,96 @@ describe('ColorSwatchPopoverIcon', () => {
     sinon.assert.calledTwice(showSpy);
     assert.strictEqual(showSpy.secondCall.args[1], swatch2);
     assert.isTrue(helper.isShowing());
+  });
+
+  it('refreshes contrast info each time the color picker opens', async () => {
+    const treeElement = await createTreeElement('black');
+    const cssModel = sinon.createStubInstance(SDK.CSSModel.CSSModel);
+    const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    node.id = 1 as Protocol.DOM.NodeId;
+    sinon.stub(treeElement.stylesContainer(), 'cssModel').returns(cssModel);
+    sinon.stub(treeElement.stylesContainer(), 'node').returns(node);
+
+    const staleRequest = Promise.withResolvers<SDK.CSSModel.ContrastInfo|null>();
+    cssModel.getBackgroundColors.onFirstCall().returns(staleRequest.promise);
+    cssModel.getBackgroundColors.onSecondCall().resolves({
+      backgroundColors: ['rgb(0, 0, 0)'],
+      computedFontSize: '24px',
+      computedFontWeight: '400',
+    });
+    cssModel.getBackgroundColors.onThirdCall().resolves({
+      backgroundColors: ['rgb(255, 255, 255)'],
+      computedFontSize: '24px',
+      computedFontWeight: '400',
+    });
+
+    const {swatch, inner} = createRenderedSwatch('black');
+    new Elements.ColorSwatchPopoverIcon.ColorSwatchPopoverIcon(treeElement, helper, swatch);
+    const showSpy = sinon.spy(helper, 'show');
+    const updateSpy = sinon.spy(ColorPicker.ContrastInfo.ContrastInfo.prototype, 'update');
+
+    // Open and close before the first request settles; show no unavailable message while loading
+    // and ignore its late result once reopened.
+    simulateMouseClick(swatch, inner);
+    await doubleRaf();
+    assert.isNull(showSpy.firstCall.args[0].contentElement.querySelector('.no-contrast-info-available'));
+    helper.hide(true);
+
+    // Second open sees a black background (contrast ratio 1 against black text).
+    simulateMouseClick(swatch, inner);
+    staleRequest.resolve({
+      backgroundColors: ['rgb(255, 255, 255)'],
+      computedFontSize: '24px',
+      computedFontWeight: '400',
+    });
+    await doubleRaf();
+    const reopenedSpectrum = showSpy.secondCall.args[0];
+    assert.instanceOf(reopenedSpectrum, ColorPicker.Spectrum.Spectrum);
+    assert.strictEqual(
+        reopenedSpectrum.contentElement.querySelector('.contrast-details-value span')?.textContent?.trim(),
+        '1',
+    );
+    sinon.assert.calledOnce(updateSpy);
+    helper.hide(true);
+
+    // Third open fetches fresh contrast info after the background changes to white (ratio 21).
+    simulateMouseClick(swatch, inner);
+    await doubleRaf();
+    const latestSpectrum = showSpy.thirdCall.args[0];
+    assert.instanceOf(latestSpectrum, ColorPicker.Spectrum.Spectrum);
+    assert.strictEqual(
+        latestSpectrum.contentElement.querySelector('.contrast-details-value span')?.textContent?.trim(),
+        '21',
+    );
+    sinon.assert.calledTwice(updateSpy);
+    sinon.assert.calledThrice(cssModel.getBackgroundColors);
+  });
+
+  it('marks contrast info unavailable when getBackgroundColors rejects or is unstubbed', async () => {
+    const treeElement = await createTreeElement('black');
+    const cssModel = sinon.createStubInstance(SDK.CSSModel.CSSModel);
+    const node = sinon.createStubInstance(SDK.DOMModel.DOMNode);
+    node.id = 1 as Protocol.DOM.NodeId;
+    sinon.stub(treeElement.stylesContainer(), 'cssModel').returns(cssModel);
+    sinon.stub(treeElement.stylesContainer(), 'node').returns(node);
+
+    const {swatch, inner} = createRenderedSwatch('black');
+    new Elements.ColorSwatchPopoverIcon.ColorSwatchPopoverIcon(treeElement, helper, swatch);
+    const showSpy = sinon.spy(helper, 'show');
+
+    // Unstubbed getBackgroundColors() returns undefined and must not throw in showPopover().
+    simulateMouseClick(swatch, inner);
+    assert.isTrue(helper.isShowing());
+    await doubleRaf();
+    assert.isNotNull(showSpy.firstCall.args[0].contentElement.querySelector('.no-contrast-info-available'));
+    helper.hide(true);
+
+    // Rejecting getBackgroundColors() transitions out of loading to unavailable without an unhandled rejection.
+    cssModel.getBackgroundColors.rejects(new Error('failed'));
+    simulateMouseClick(swatch, inner);
+    assert.isTrue(helper.isShowing());
+    await doubleRaf();
+    assert.isNotNull(showSpy.secondCall.args[0].contentElement.querySelector('.no-contrast-info-available'));
+    helper.hide(true);
   });
 });

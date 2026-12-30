@@ -16,7 +16,6 @@ import * as Elements from '../../models/elements/elements.js';
 import type * as CodeMirror from '../../third_party/codemirror.next/codemirror.next.js';
 import * as Tooltips from '../../ui/components/tooltips/tooltips.js';
 import {createIcon, type Icon} from '../../ui/kit/kit.js';
-import * as ColorPicker from '../../ui/legacy/components/color_picker/color_picker.js';
 import * as InlineEditor from '../../ui/legacy/components/inline_editor/inline_editor.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import {
@@ -866,9 +865,6 @@ export class ColorRenderer extends ColorRendererBase {
         context.recordEdit(match, text);
         swatch.setColor(ev.data);
       });
-      if (propertyData.property.name === 'color') {
-        void this.#addColorContrastInfo(swatchIcon);
-      }
     }
 
     const {onColor} = context.callbacks;
@@ -878,16 +874,6 @@ export class ColorRenderer extends ColorRendererBase {
                               ev => onColor(ev.data.color, match));
     }
     return swatch;
-  }
-
-  async #addColorContrastInfo(swatchIcon: ColorSwatchPopoverIcon): Promise<void> {
-    const cssModel = this.#stylesContainer.cssModel();
-    const node = this.#stylesContainer.node();
-    if (!cssModel || typeof node?.id === 'undefined') {
-      return;
-    }
-    const contrastInfo = new ColorPicker.ContrastInfo.ContrastInfo(await cssModel.getBackgroundColors(node.id));
-    swatchIcon.setContrastInfo(contrastInfo);
   }
 }
 

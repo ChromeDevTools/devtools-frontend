@@ -28,6 +28,11 @@ function parseLegacyColor(text: string): Common.Color.Legacy {
   return color;
 }
 
+function assertLoaded(input: ColorPicker.ContrastDetails.ViewInput):
+    asserts input is ColorPicker.ContrastDetails.LoadedViewInput {
+  assert.strictEqual(input.state, 'loaded');
+}
+
 describe('ContrastDetails', () => {
   setupLocaleHooks();
   setupSettingsHooks();
@@ -41,15 +46,11 @@ describe('ContrastDetails', () => {
     return {view, widget};
   }
 
-  it('passes isNull for null ContrastInfo', async () => {
+  it('passes unavailable state for null ContrastInfo', async () => {
     const contrastInfo = new ContrastInfo(null);
     const {view} = await createWidget(contrastInfo);
 
-    assert.isTrue(view.input.isNull);
-    assert.isNull(view.input.contrastRatio);
-    assert.isUndefined(view.input.aa);
-    assert.isUndefined(view.input.aaa);
-    assert.isUndefined(view.input.apca);
+    assert.deepEqual(view.input, {state: 'unavailable'});
   });
 
   it('computes WCAG contrast thresholds, pass/fail flags, and suggested colors', async () => {
@@ -61,7 +62,7 @@ describe('ContrastDetails', () => {
     contrastInfo.setColor(parseLegacyColor('rgba(88 128 214 / 85%)'), Common.Color.Format.HEX);
     const {view, widget} = await createWidget(contrastInfo);
 
-    assert.isFalse(view.input.isNull);
+    assertLoaded(view.input);
     assert.isFalse(view.input.useAPCA);
     assert.strictEqual(view.input.targetColorFormat, Common.Color.Format.HEX);
     assert.isNotNull(view.input.contrastRatio);
@@ -82,6 +83,7 @@ describe('ContrastDetails', () => {
 
     contrastInfo.setColor(parseLegacyColor('#000000'), Common.Color.Format.HEX);
     const passingInput = await view.nextInput;
+    assertLoaded(passingInput);
     assert.isTrue(passingInput.aa?.passes);
     assert.isTrue(passingInput.aaa?.passes);
     assert.isUndefined(passingInput.aa?.suggestedColor);
@@ -98,6 +100,7 @@ describe('ContrastDetails', () => {
     contrastInfo.setColor(parseLegacyColor('#cccccc'), Common.Color.Format.RGB);
     const {view} = await createWidget(contrastInfo);
 
+    assertLoaded(view.input);
     assert.isTrue(view.input.useAPCA);
     assert.isNotNull(view.input.contrastRatio);
     assert.exists(view.input.apca);
@@ -119,7 +122,7 @@ describe('ContrastDetails', () => {
     contrastInfo.setColor(parseLegacyColor('#333333'));
     const {view, widget} = await createWidget(contrastInfo);
 
-    assert.isFalse(view.input.isNull);
+    assertLoaded(view.input);
     assert.isNull(view.input.contrastRatio);
     assert.isFalse(view.input.colorPickerActive);
 
@@ -131,6 +134,7 @@ describe('ContrastDetails', () => {
     view.input.toggleExpand();
     const expandedInput = await view.nextInput;
 
+    assertLoaded(expandedInput);
     assert.isTrue(expandedInput.expanded);
     assert.isTrue(expandedInput.colorPickerActive);
     sinon.assert.calledWithExactly(setEyeDropperActive, true);
@@ -158,9 +162,11 @@ describe('ContrastDetails', () => {
       }
     });
 
+    assertLoaded(view.input);
     view.input.toggleBackgroundColorPicker();
     const activeInput = await view.nextInput;
 
+    assertLoaded(activeInput);
     assert.isTrue(activeInput.colorPickerActive);
     assert.deepEqual(toggledEvents, [true]);
     sinon.assert.calledOnceWithExactly(setEyeDropperActive, true);
@@ -183,13 +189,15 @@ describe('ContrastDetails', () => {
     const {view, widget} = await createWidget(contrastInfo);
 
     widget.startPickingColor();
-    await view.nextInput;
-    assert.isTrue(view.input.colorPickerActive);
+    const pickingInput = await view.nextInput;
+    assertLoaded(pickingInput);
+    assert.isTrue(pickingInput.colorPickerActive);
 
     Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.dispatchEventToListeners(
         Host.InspectorFrontendHostAPI.Events.EyeDropperPickedColor, {r: 255, g: 255, b: 255, a: 255});
 
     const updatedInput = await view.nextInput;
+    assertLoaded(updatedInput);
     assert.isFalse(updatedInput.colorPickerActive);
     assert.isNotNull(updatedInput.bgColor);
     assert.isNotNull(updatedInput.contrastRatio);
@@ -227,13 +235,52 @@ describe('ContrastDetails', () => {
     // Updating the active secondInfo triggers a re-render.
     secondInfo.setColor(parseLegacyColor('#222222'));
     const nextInput = await view.nextInput;
+    assertLoaded(nextInput);
     assert.isFalse(nextInput.aa?.passes);
   });
 
+  it('updates contrast info while preserving fgColor and clearing stale values on null', async () => {
+    const setEyeDropperActive =
+        sinon.stub(Host.InspectorFrontendHost.InspectorFrontendHostInstance, 'setEyeDropperActive');
+    const contrastInfo = new ContrastInfo(null, true);
+    contrastInfo.setColor(parseLegacyColor('#000000'), Common.Color.Format.HEX);
+    const {view, widget} = await createWidget(contrastInfo);
+    assert.deepEqual(view.input, {state: 'loading'});
+
+    contrastInfo.update({
+      backgroundColors: ['#ffffff'],
+      computedFontSize: '14px',
+      computedFontWeight: '400',
+    });
+    const loadedInput = await view.nextInput;
+    assertLoaded(loadedInput);
+    assert.strictEqual(loadedInput.targetColorFormat, Common.Color.Format.HEX);
+    assert.isNotNull(loadedInput.fgColor);
+    assert.closeTo(loadedInput.contrastRatio!, 21, 0.01);
+
+    widget.startPickingColor();
+    const pickingInput = await view.nextInput;
+    assertLoaded(pickingInput);
+    assert.isTrue(pickingInput.colorPickerActive);
+    sinon.assert.calledOnceWithExactly(setEyeDropperActive, true);
+
+    const callsBeforeClear = view.callCount;
+    contrastInfo.update(null);
+    const clearedInput = await view.nextInput;
+    await widget.updateComplete;
+    assert.deepEqual(clearedInput, {state: 'unavailable'});
+    sinon.assert.callCount(view, callsBeforeClear + 1);
+    assert.isNull(contrastInfo.bgColor());
+    assert.isNull(contrastInfo.contrastRatio());
+    sinon.assert.calledTwice(setEyeDropperActive);
+    sinon.assert.calledWithExactly(setEyeDropperActive.secondCall, false);
+  });
+
   describe('view', () => {
-    function createViewInput(overrides: Partial<ColorPicker.ContrastDetails.ViewInput> = {}):
-        ColorPicker.ContrastDetails.ViewInput {
+    function createViewInput(overrides: Partial<ColorPicker.ContrastDetails.LoadedViewInput> = {}):
+        ColorPicker.ContrastDetails.LoadedViewInput {
       return {
+        state: 'loaded',
         toggleBackgroundColorPicker: sinon.spy(),
         onSuggestColor: sinon.spy(),
         toggleExpand: sinon.spy(),
@@ -241,7 +288,6 @@ describe('ContrastDetails', () => {
         colorPickerActive: false,
         expanded: false,
         expanderId: 'expander-1',
-        isNull: false,
         useAPCA: false,
         fgColor: parseLegacyColor('#000000'),
         bgColor: parseLegacyColor('#ffffff'),
@@ -253,10 +299,20 @@ describe('ContrastDetails', () => {
       };
     }
 
-    it('renders no-contrast-info-available with flex-none when isNull', () => {
+    it('renders empty collapsed row while loading', () => {
       const target = document.createElement('div');
       renderElementIntoDOM(target);
-      DEFAULT_VIEW(createViewInput({isNull: true}), undefined, target);
+      DEFAULT_VIEW({state: 'loading'}, undefined, target);
+
+      assert.isTrue(target.classList.contains('spectrum-contrast-details'));
+      assert.isTrue(target.classList.contains('collapsed'));
+      assert.notExists(target.querySelector('.no-contrast-info-available'));
+    });
+
+    it('renders no-contrast-info-available with flex-none when unavailable', () => {
+      const target = document.createElement('div');
+      renderElementIntoDOM(target);
+      DEFAULT_VIEW({state: 'unavailable'}, undefined, target);
 
       assert.isTrue(target.classList.contains('flex-none'));
       assert.isFalse(target.classList.contains('spectrum-contrast-details'));

@@ -5,29 +5,41 @@
 import * as Common from '../../../../core/common/common.js';
 
 export class ContrastInfo extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
-  readonly #isNull: boolean;
-  #contrastRatio: number|null;
-  #contrastRatioAPCA: number|null;
-  private contrastRatioThresholds: Record<string, number>|null;
-  readonly #contrastRatioAPCAThreshold: number|null;
-  private fgColor: Common.Color.Legacy|null;
-  #bgColor: Common.Color.Legacy|null;
+  #isNull = true;
+  #isLoading = false;
+  #contrastRatio: number|null = null;
+  #contrastRatioAPCA: number|null = null;
+  private contrastRatioThresholds: Record<string, number>|null = null;
+  #contrastRatioAPCAThreshold: number|null = 0;
+  private fgColor: Common.Color.Legacy|null = null;
+  #bgColor: Common.Color.Legacy|null = null;
   #colorFormat: Common.Color.Format|undefined;
-  constructor(contrastInfo: ContrastInfoType|null) {
+
+  constructor(contrastInfo: ContrastInfoType|null, isLoading = false) {
     super();
+    this.#isLoading = isLoading && !contrastInfo;
+    this.#applyContrastInfo(contrastInfo);
+  }
+
+  update(contrastInfo: ContrastInfoType|null): void {
+    this.#isLoading = false;
+    this.#applyContrastInfo(contrastInfo);
+    this.dispatchEventToListeners(Events.CONTRAST_INFO_UPDATED);
+  }
+
+  isLoading(): boolean {
+    return this.#isLoading;
+  }
+
+  #applyContrastInfo(contrastInfo: ContrastInfoType|null): void {
     this.#isNull = true;
     this.#contrastRatio = null;
     this.#contrastRatioAPCA = null;
     this.contrastRatioThresholds = null;
     this.#contrastRatioAPCAThreshold = 0;
-    this.fgColor = null;
     this.#bgColor = null;
 
-    if (!contrastInfo) {
-      return;
-    }
-
-    if (!contrastInfo.computedFontSize || !contrastInfo.computedFontWeight) {
+    if (!contrastInfo || !contrastInfo.computedFontSize || !contrastInfo.computedFontWeight) {
       return;
     }
 

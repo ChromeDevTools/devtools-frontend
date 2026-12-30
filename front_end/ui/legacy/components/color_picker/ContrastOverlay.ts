@@ -47,17 +47,25 @@ export class ContrastOverlay {
   }
 
   private update(): void {
-    if (!this.visible || this.contrastInfo.isNull()) {
+    if (this.contrastInfo.isNull()) {
+      this.#clearContrastRatioLines();
       return;
     }
-    if (Common.Settings.Settings.instance().resolve(SDK.SDKSettings.apcaSettingDescriptor).get() &&
-        this.contrastInfo.contrastRatioAPCA() === null) {
+    if (!this.visible) {
       return;
     }
-    if (!this.contrastInfo.contrastRatio()) {
+    const isAPCA = Common.Settings.Settings.instance().resolve(SDK.SDKSettings.apcaSettingDescriptor).get();
+    if ((isAPCA && this.contrastInfo.contrastRatioAPCA() === null) || !this.contrastInfo.contrastRatio()) {
+      this.#clearContrastRatioLines();
       return;
     }
     void this.contrastRatioLinesThrottler.schedule(this.drawContrastRatioLinesBound);
+  }
+
+  #clearContrastRatioLines(): void {
+    for (const element of this.contrastRatioLines.values()) {
+      element.removeAttribute('d');
+    }
   }
 
   setDimensions(width: number, height: number): void {

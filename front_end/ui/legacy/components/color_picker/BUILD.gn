@@ -65,6 +65,7 @@ devtools_ui_module("unittests") {
   sources = [
     "ColorFormatSpec.test.ts",
     "ContrastDetails.test.ts",
+    "ContrastOverlay.test.ts",
     "Spectrum.test.ts",
   ]
 

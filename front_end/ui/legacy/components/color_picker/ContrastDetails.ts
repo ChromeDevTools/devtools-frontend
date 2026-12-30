@@ -69,7 +69,8 @@ const UIStrings = {
 const str_ = i18n.i18n.registerUIStrings('ui/legacy/components/color_picker/ContrastDetails.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 
-export interface ViewInput {
+export interface LoadedViewInput {
+  state: 'loaded';
   toggleBackgroundColorPicker(): void;
   onSuggestColor(suggestedColor: Common.Color.Legacy): void;
   toggleExpand(): void;
@@ -78,7 +79,6 @@ export interface ViewInput {
   colorPickerActive: boolean;
   expanded: boolean;
   expanderId: string;
-  isNull: boolean;
   useAPCA: boolean;
   fgColor: Common.Color.Legacy|null;
   bgColor: Common.Color.Legacy|null;
@@ -88,13 +88,24 @@ export interface ViewInput {
   aa?: {threshold: number, passes: boolean, suggestedColor?: Common.Color.Legacy};
   aaa?: {threshold: number, passes: boolean, suggestedColor?: Common.Color.Legacy};
 }
+export type ViewInput = {
+  state: 'loading',
+}|{state: 'unavailable'}|LoadedViewInput;
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export const DEFAULT_VIEW: View = (input, output, target) => {
   const contrastInfoNotAvailable =
       html`<div class="no-contrast-info-available">${i18nString(UIStrings.noContrastInformationAvailable)}</div>`;
-  if (input.isNull) {
-    render(contrastInfoNotAvailable, target, {container: {classes: ['flex-none']}});
-    return;
+  switch (input.state) {
+    case 'loading':
+      render(nothing, target, {container: {classes: ['flex-none', 'spectrum-contrast-details', 'collapsed']}});
+      return;
+    case 'unavailable':
+      render(contrastInfoNotAvailable, target, {container: {classes: ['flex-none']}});
+      return;
+    case 'loaded':
+      break;
+    default:
+      Platform.assertNever(input, `Unexpected contrast details state: ${JSON.stringify(input)}`);
   }
 
   const showHelp = (event: Event): void => {
@@ -276,17 +287,27 @@ export class ContrastDetails extends ContrastDetailsBase {
       return;
     }
 
-    const isNull = this.#contrastInfo.isNull();
+    if (this.#contrastInfo.isLoading()) {
+      this.#view({state: 'loading'}, undefined, this.contentElement);
+      return;
+    }
+
+    if (this.#contrastInfo.isNull()) {
+      this.#stopPickingColorWithoutUpdate();
+      this.#view({state: 'unavailable'}, undefined, this.contentElement);
+      return;
+    }
+
     const useAPCA = this.#useAPCA();
     const fgColor = this.#contrastInfo.color();
     const bgColor = this.#contrastInfo.bgColor();
-    const contrastRatio = !isNull && fgColor && bgColor ?
+    const contrastRatio = fgColor && bgColor ?
         (useAPCA ? this.#contrastInfo.contrastRatioAPCA() : this.#contrastInfo.contrastRatio()) :
         null;
 
-    let apca: ViewInput['apca'];
-    let aa: ViewInput['aa'];
-    let aaa: ViewInput['aaa'];
+    let apca: LoadedViewInput['apca'];
+    let aa: LoadedViewInput['aa'];
+    let aaa: LoadedViewInput['aaa'];
     if (contrastRatio !== null) {
       if (useAPCA) {
         const threshold = this.#contrastInfo.contrastRatioAPCAThreshold();
@@ -316,6 +337,7 @@ export class ContrastDetails extends ContrastDetailsBase {
     }
 
     this.#view({
+      state: 'loaded',
       toggleBackgroundColorPicker: this.#toggleColorPicker,
       onSuggestColor: this.#onSuggestColor,
       toggleExpand: this.#toggleExpanded,
@@ -323,7 +345,6 @@ export class ContrastDetails extends ContrastDetailsBase {
       colorPickerActive: this.#colorPickerActive,
       expanded: this.#expanded,
       expanderId: this.#expanderId,
-      isNull,
       useAPCA,
       fgColor,
       bgColor,
@@ -445,15 +466,21 @@ export class ContrastDetails extends ContrastDetailsBase {
   }
 
   stopPickingColor(): void {
+    if (this.#stopPickingColorWithoutUpdate()) {
+      this.requestUpdate();
+    }
+  }
+
+  #stopPickingColorWithoutUpdate(): boolean {
     if (!this.#colorPickerActive) {
-      return;
+      return false;
     }
     this.#colorPickerActive = false;
     Host.InspectorFrontendHost.InspectorFrontendHostInstance.setEyeDropperActive(/* enabled*/ false);
     this.dispatchEventToListeners(Events.BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED, /* enabled*/ false);
     Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.removeEventListener(
         Host.InspectorFrontendHostAPI.Events.EyeDropperPickedColor, this.#bgColorPicked, this);
-    this.requestUpdate();
+    return true;
   }
 
   #bgColorPicked({

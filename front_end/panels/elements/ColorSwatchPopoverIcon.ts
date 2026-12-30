@@ -6,6 +6,7 @@ import * as Common from '../../core/common/common.js';
 import * as i18n from '../../core/i18n/i18n.js';
 import * as Platform from '../../core/platform/platform.js';
 import type * as SDK from '../../core/sdk/sdk.js';
+import type * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import type {Icon} from '../../ui/kit/kit.js';
 import * as ColorPicker from '../../ui/legacy/components/color_picker/color_picker.js';
@@ -139,7 +140,6 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
   #propertyData: StylePropertyData;
   readonly #swatchPopoverHelper: InlineEditor.SwatchPopoverHelper.SwatchPopoverHelper;
   #swatch: InlineEditor.ColorSwatch.ColorSwatch;
-  #contrastInfo: ColorPicker.ContrastInfo.ContrastInfo|null;
   readonly #boundSpectrumChanged: (event: ColorPicker.Spectrum.ColorChangedEvent) => void;
   readonly #boundSpectrumResized: () => void;
   readonly #boundOnScroll: (event: Event) => void;
@@ -156,7 +156,6 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
     this.#swatchPopoverHelper = swatchPopoverHelper;
     this.#swatch = swatch;
     this.#swatch.addEventListener(InlineEditor.ColorSwatch.ClickEvent.eventName, this.#iconClick.bind(this));
-    this.#contrastInfo = null;
 
     this.#boundSpectrumChanged = this.#spectrumChanged.bind(this);
     this.#boundSpectrumResized = this.#spectrumResized.bind(this);
@@ -187,10 +186,6 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
     return {title: 'CSS Variables', mutable: false, matchUserFormat: true, colors, colorNames};
   }
 
-  setContrastInfo(contrastInfo: ColorPicker.ContrastInfo.ContrastInfo): void {
-    this.#contrastInfo = contrastInfo;
-  }
-
   #iconClick(event: Event): void {
     event.consume(true);
     this.showPopover();
@@ -211,9 +206,19 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
       return;
     }
 
-    this.#spectrum = new ColorPicker.Spectrum.Spectrum(this.#contrastInfo);
+    const cssModel = this.#propertyData.stylesContainer().cssModel();
+    const nodeId = this.#propertyData.stylesContainer().node()?.id;
+    const contrastInfo = this.#propertyData.property.name === 'color' && cssModel && nodeId !== undefined ?
+        new ColorPicker.ContrastInfo.ContrastInfo(null, /* isLoading= */ true) :
+        null;
+
+    this.#spectrum = new ColorPicker.Spectrum.Spectrum(contrastInfo);
     this.#spectrum.color = color;
     this.#spectrum.addPalette(this.#generateCSSVariablesPalette());
+
+    if (contrastInfo && cssModel && nodeId !== undefined) {
+      void this.#refreshContrastInfo(cssModel, nodeId, contrastInfo, this.#spectrum);
+    }
 
     this.#spectrum.element.addEventListener(ColorPicker.Spectrum.SizeChangedEvent.eventName,
                                             this.#boundSpectrumResized);
@@ -234,6 +239,24 @@ export class ColorSwatchPopoverIcon extends Common.ObjectWrapper.ObjectWrapper<C
     }
 
     UI.Context.Context.instance().setFlavor(ColorSwatchPopoverIcon, this);
+  }
+
+  async #refreshContrastInfo(
+      cssModel: SDK.CSSModel.CSSModel,
+      nodeId: Protocol.DOM.NodeId,
+      contrastInfo: ColorPicker.ContrastInfo.ContrastInfo,
+      spectrum: ColorPicker.Spectrum.Spectrum,
+      ): Promise<void> {
+    let bgColors: SDK.CSSModel.ContrastInfo|null = null;
+    try {
+      bgColors = (await cssModel.getBackgroundColors(nodeId)) ?? null;
+    } catch {
+      bgColors = null;
+    }
+    if (this.#spectrum !== spectrum) {
+      return;
+    }
+    contrastInfo.update(bgColors);
   }
 
   #spectrumResized(): void {

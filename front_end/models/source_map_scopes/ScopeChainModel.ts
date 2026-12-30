@@ -20,9 +20,10 @@ import {Events as ScopeChainResolverEvents, type ScopeChainResolver} from './Sco
  * The {@link ScopeChainResolver} tracks all that and invalidates its cache accordingly. This class
  * sends events with the latest scope chain for a specific call frame.
  */
-export class ScopeChainModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class ScopeChainModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   readonly #callFrame: SDK.DebuggerModel.CallFrame;
   readonly #scopeChainResolver: ScopeChainResolver;
+  readonly #disposables = new DisposableStack();
 
   /** We use the `Throttler` here to make sure that `#boundUpdate` is not run multiple times simultanously */
   readonly #throttler = new Common.Throttler.Throttler(5);
@@ -32,16 +33,17 @@ export class ScopeChainModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     super();
     this.#callFrame = callFrame;
     this.#scopeChainResolver = scopeChainResolver;
-    this.#scopeChainResolver.addEventListener(ScopeChainResolverEvents.SCOPE_CHAIN_INVALIDATED,
-                                              this.#scopeChainInvalidated, this);
+    this.#disposables.use(this.#scopeChainResolver.addEventListener(ScopeChainResolverEvents.SCOPE_CHAIN_INVALIDATED,
+                                                                    this.#scopeChainInvalidated, this));
+    this.#disposables.defer(() => {
+      this.listeners?.clear();
+    });
 
     void this.#throttler.schedule(this.#boundUpdate);
   }
 
-  dispose(): void {
-    this.#scopeChainResolver.removeEventListener(ScopeChainResolverEvents.SCOPE_CHAIN_INVALIDATED,
-                                                 this.#scopeChainInvalidated, this);
-    this.listeners?.clear();
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 
   resolveScopeChain(): Promise<SDK.DebuggerModel.ScopeChainEntry[]> {

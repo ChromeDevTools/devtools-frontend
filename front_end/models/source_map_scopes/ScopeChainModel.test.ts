@@ -76,7 +76,7 @@ describe('ScopeChainModel', () => {
     sinon.assert.calledOnce(stubPluginManager.resolveScopeChain);
     assert.isFalse(listenerStub.calledOnce);
 
-    scopeChainModel.dispose();
+    scopeChainModel[Symbol.dispose]();
     resolve(null);
     await clock.tickAsync(10);
 
@@ -116,7 +116,7 @@ describe('ScopeChainModel', () => {
     await clock.tickAsync(10);
     sinon.assert.calledThrice(listenerStub);
 
-    scopeChainModel.dispose();
+    scopeChainModel[Symbol.dispose]();
   });
 
   it('reuses the exact same ScopeChainEntry and RemoteObject instances across consumers and invalidates on DebugInfoAttached',
@@ -161,8 +161,8 @@ describe('ScopeChainModel', () => {
        assert.notStrictEqual(refreshedChain, chainFromEvent);
        assert.notStrictEqual(refreshedChain[0], chainFromEvent[0]);
 
-       model1.dispose();
-       model2.dispose();
+       model1[Symbol.dispose]();
+       model2[Symbol.dispose]();
      });
 
   it('does not emit an event when the scope chain for a different script is invalidated', async () => {
@@ -185,7 +185,7 @@ describe('ScopeChainModel', () => {
     await clock.tickAsync(10);
 
     sinon.assert.calledOnce(listenerStub);
-    scopeChainModel.dispose();
+    scopeChainModel[Symbol.dispose]();
   });
 
   it('picks up a source map that was attached while no ScopeChainModel for the call frame existed', async () => {
@@ -206,7 +206,7 @@ describe('ScopeChainModel', () => {
     // Simulate selecting the call frame, and then selecting a different one.
     const model1 = new SourceMapScopes.ScopeChainModel.ScopeChainModel(fakeFrame, universe.scopeChainResolver);
     const chainFromFirstModel = await model1.resolveScopeChain();
-    model1.dispose();
+    model1[Symbol.dispose]();
 
     const sourceMap = sinon.createStubInstance(SDK.SourceMap.SourceMap, {sourceURLs: []});
     debuggerModel.sourceMapManager().dispatchEventToListeners(SDK.SourceMapManager.Events.SourceMapAttached,
@@ -221,6 +221,6 @@ describe('ScopeChainModel', () => {
     sinon.assert.calledOnce(listenerStub);
     assert.notStrictEqual(listenerStub.firstCall.args[0].data.scopeChain, chainFromFirstModel);
     sinon.assert.calledTwice(stubPluginManager.resolveScopeChain);
-    model2.dispose();
+    model2[Symbol.dispose]();
   });
 });

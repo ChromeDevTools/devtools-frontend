@@ -204,7 +204,7 @@ export class ScopeChainSidebarPane extends UI.Widget.VBox implements UI.ContextF
   }
 
   flavorChanged(callFrame: StackTrace.StackTrace.DebuggableFrameFlavor|null): void {
-    this.#scopeChainModel?.dispose();
+    this.#scopeChainModel?.[Symbol.dispose]();
     this.#scopeChainModel = null;
     this.#scopeChain = null;
 

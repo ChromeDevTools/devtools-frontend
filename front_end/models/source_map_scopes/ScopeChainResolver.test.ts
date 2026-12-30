@@ -211,4 +211,29 @@ describe('ScopeChainResolver', () => {
 
     sinon.assert.notCalled(listenerStub);
   });
+
+  it('stops observing existing and new debugger models when disposed', () => {
+    const existingModel = universe.createTarget().model(SDK.DebuggerModel.DebuggerModel)!;
+    const resolver = universe.scopeChainResolver;
+    const listenerStub = sinon.stub();
+    resolver.addEventListener(SourceMapScopes.ScopeChainResolver.Events.SCOPE_CHAIN_INVALIDATED, listenerStub);
+
+    resolver[Symbol.dispose]();
+
+    const script = sinon.createStubInstance(SDK.Script.Script, {
+      isWasm: false,
+      isContentScript: false,
+      target: existingModel.target(),
+      securityOrigin: SDK.SecurityOrigin.SecurityOrigin.create('http://example.com'),
+    });
+    const sourceMap = sinon.createStubInstance(SDK.SourceMap.SourceMap, {sourceURLs: []});
+    existingModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebugInfoAttached, script);
+    existingModel.sourceMapManager().dispatchEventToListeners(SDK.SourceMapManager.Events.SourceMapAttached,
+                                                              {client: script, sourceMap});
+
+    const newModel = universe.createTarget().model(SDK.DebuggerModel.DebuggerModel)!;
+    newModel.dispatchEventToListeners(SDK.DebuggerModel.Events.DebugInfoAttached, script);
+
+    sinon.assert.notCalled(listenerStub);
+  });
 });

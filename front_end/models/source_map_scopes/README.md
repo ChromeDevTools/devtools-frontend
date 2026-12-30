@@ -24,7 +24,7 @@ Source-map decoding, `SourceMapScopesInfo`, and raw CDP call frames live in
 Views during a pause need the same `ScopeChainEntry` and `RemoteObject` instances to avoid repeated
 CDP work. V8 scope objects are snapshots, so cached chains must drop when console commands, source
 maps, or debug info change the pause. Use `ScopeChainResolver`, which clears entries on
-`ScopeChainsInvalidated`, `DebugInfoAttached`, and source-map changes. Call `dispose()` on
+`ScopeChainsInvalidated`, `DebugInfoAttached`, and source-map changes. Call `[Symbol.dispose]()` on
 `ScopeChainModel` when switching frames or tearing down so listeners do not leak and late updates
 do not fire.
 
@@ -38,7 +38,7 @@ const scopeChain = await SourceMapScopes.NamesResolver.resolveScopeChain(callFra
 const scopeChain = await this.#scopeChainResolver.resolveScopeChain(callFrame);
 
 // ✅ GOOD: reactive view disposes the previous model on frame switches.
-this.#scopeChainModel?.dispose();
+this.#scopeChainModel?.[Symbol.dispose]();
 this.#scopeChainModel = new SourceMapScopes.ScopeChainModel.ScopeChainModel(callFrame, this.#scopeChainResolver);
 this.#scopeChainModel.addEventListener(
     SourceMapScopes.ScopeChainModel.Events.SCOPE_CHAIN_UPDATED, ({data}) => this.#render(data.scopeChain));

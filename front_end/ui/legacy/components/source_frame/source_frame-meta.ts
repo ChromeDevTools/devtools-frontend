@@ -11,7 +11,7 @@ const UIStrings = {
   /**
    * @description Title of a setting under the Sources category in settings.
    */
-  defaultIndentation: 'Default indentation',
+  defaultIndentation: 'Default indentation:',
   /**
    * @description Title of a setting under the Sources category that can be invoked through the command menu.
    */

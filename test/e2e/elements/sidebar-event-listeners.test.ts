@@ -31,7 +31,7 @@ describe('Event listeners in the elements sidebar', () => {
                                                '<button id=\u200B"test-button">\u200Bhello world\u200B</button>\u200B');
   };
 
-  const EVENT_LISTENERS_PANEL_LINK = '[aria-label="Event Listeners"]';
+  const EVENT_LISTENERS_PANEL_LINK = '[aria-label="Event listeners"]';
   /* We add :not(.hidden) here because EventListenersView keeps event types whose listeners are all
    * filtered out (e.g. by the framework or passive/blocking filters) in the tree. The `hidden` attribute of
    * the template is reflected as the `.hidden` class on the rendered tree element.
@@ -145,7 +145,7 @@ describe('Event listeners in the elements sidebar', () => {
   };
 
   const openEventListenersPaneAndWaitForListeners = async (devToolsPage: DevToolsPage) => {
-    let eventListenersPanel = await devToolsPage.$('Event Listeners', undefined, 'aria');
+    let eventListenersPanel = await devToolsPage.$('Event listeners', undefined, 'aria');
     if (!eventListenersPanel) {
       await devToolsPage.clickMoreTabsButton();
       eventListenersPanel = await devToolsPage.waitFor(EVENT_LISTENERS_PANEL_LINK);

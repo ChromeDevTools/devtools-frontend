@@ -49,7 +49,7 @@ const UIStrings = {
   /**
    * @description Label for the setting that controls how links are handled in the UI.
    */
-  linkHandling: 'Link handling',
+  linkHandling: 'Link handling:',
 } as const;
 const str_ = i18n.i18n.registerUIStrings('ui/legacy/components/utils/Linkifier.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);

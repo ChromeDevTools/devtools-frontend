@@ -89,12 +89,12 @@ const UIStrings = {
   /**
    * @description Command for showing the 'Event Listeners' tool. Refers to DOM Event listeners.
    */
-  showEventListeners: 'Show Event Listeners',
+  showEventListeners: 'Show Event listeners',
   /**
    * @description Title of the 'Event Listeners' tool in the sidebar of the elements panel. Refers to
    * DOM Event listeners.
    */
-  eventListeners: 'Event Listeners',
+  eventListeners: 'Event listeners',
   /**
    * @description Command for showing the 'Properties' tool. Refers to HTML properties.
    */

@@ -1377,7 +1377,7 @@ describe('CallStackSidebarPane', () => {
 
       const listbox = callStackSidebarPane.contentElement.querySelector<HTMLElement>('[role="listbox"]');
       assert.exists(listbox);
-      assert.strictEqual(listbox.getAttribute('aria-label'), 'Call Stack');
+      assert.strictEqual(listbox.getAttribute('aria-label'), 'Call stack');
       assert.isFalse(listbox.hasAttribute('hidden'));
 
       const options = [...listbox.querySelectorAll<HTMLElement>('[role="option"]')];

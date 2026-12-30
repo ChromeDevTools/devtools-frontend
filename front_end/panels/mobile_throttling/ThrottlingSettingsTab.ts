@@ -61,7 +61,7 @@ const UIStrings = {
   /**
    * @description Label for a textbox that sets the packet loss percentage for real-time networks in the throttling settings tab.
    */
-  packetLoss: 'Packet Loss',
+  packetLoss: 'Packet loss',
   /**
    * @description Label for a textbox that sets the low-tier mobile device CPU throttling in the throttling settings tab.
    */
@@ -73,11 +73,11 @@ const UIStrings = {
   /**
    * @description Label for a textbox that sets the maximum packet queue length for real-time networks in the throttling settings tab.
    */
-  packetQueueLength: 'Packet Queue Length',
+  packetQueueLength: 'Packet queue length',
   /**
    * @description Label for a checkbox that allows packet reordering in the throttling settings tab.
    */
-  packetReordering: 'Packet Reordering',
+  packetReordering: 'Packet reordering',
   /**
    * @description Label for a textbox serving as a unit in the throttling settings tab for the field packet queue length column.
    */
@@ -109,7 +109,7 @@ const UIStrings = {
    * @example {0} PH1
    * @example {100} PH2
    */
-  packetLossMustBeAnIntegerBetweenSpct: 'Packet Loss must be a number between {PH1} `%` to {PH2} `%` inclusive',
+  packetLossMustBeAnIntegerBetweenSpct: 'Packet loss must be a number between {PH1} `%` to {PH2} `%` inclusive',
   /**
    * @description Error message for packet queue length input in throttling pane of the Settings panel.
    */

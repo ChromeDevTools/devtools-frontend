@@ -135,9 +135,9 @@ describe('ThrottlingSettingsTab', () => {
       'Download',
       'Upload',
       'Latency',
-      'Packet Loss',
-      'Packet Queue Length',
-      'Packet Reordering',
+      'Packet loss',
+      'Packet queue length',
+      'Packet reordering',
     ];
     const universe = new TestUniverse();
     const settings = universe.settings;

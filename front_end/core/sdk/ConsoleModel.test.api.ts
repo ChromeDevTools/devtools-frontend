@@ -685,6 +685,128 @@ describe('ConsoleModel API Test', () => {
       }
     }
   });
+
+  it('reports uncaught exceptions thrown from eval with and without sourceURL', async ({universe}) => {
+    const target = universe.targetManager.primaryPageTarget();
+    assert.exists(target);
+    const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(consoleModel);
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    assert.exists(runtimeModel);
+    const executionContext = runtimeModel.defaultExecutionContext();
+    assert.exists(executionContext);
+    const ctx: TestContext = {
+      target,
+      consoleModel,
+      runtimeModel,
+      executionContext,
+      debuggerWorkspaceBinding: universe.debuggerWorkspaceBinding,
+    };
+
+    const evalHelperScript = [
+      'function evalSource(name) {',
+      '  function b() {',
+      '    throw new Error("Exception in eval:" + name);',
+      '  }',
+      '  function a() {',
+      '    b();',
+      '  }',
+      '  a();',
+      '}',
+      'function doEvalWithSourceURL() {',
+      '  var source = "(" + evalSource + ")(\\"with sourceURL\\")//# sourceURL=evalURL.js";',
+      '  setTimeout(() => eval?.(source), 0);',
+      '}',
+      'function doAnonymousEvalWith() {',
+      '  var source = "(" + evalSource + ")(\\"anonymous\\")";',
+      '  setTimeout(() => eval?.(source), 0);',
+      '}',
+    ].join('\n');
+
+    const setupResult = await ctx.executionContext.evaluate(
+        {
+          expression: evalHelperScript,
+          objectGroup: 'eval-setup',
+          includeCommandLineAPI: false,
+          silent: true,
+          returnByValue: false,
+          generatePreview: false,
+        },
+        false,
+        false,
+    );
+    assert.notProperty(setupResult, 'error');
+    if ('error' in setupResult) {
+      assert.fail(setupResult.error);
+    }
+    assert.isUndefined(setupResult.exceptionDetails);
+
+    const withSourceUrlMsg = await evaluateAsyncExceptionCommand(ctx, 'doEvalWithSourceURL()');
+    assert.strictEqual(withSourceUrlMsg.url, 'evalURL.js');
+    assert.strictEqual(withSourceUrlMsg.messageText, 'Uncaught Error: Exception in eval:with sourceURL');
+    assert.strictEqual(withSourceUrlMsg.line, 2);
+    assert.strictEqual(withSourceUrlMsg.column, 10);
+    assert.isOk(withSourceUrlMsg.parameters);
+    const withSourceUrlErr = toRemoteObject(ctx.runtimeModel, withSourceUrlMsg.parameters[1]);
+    assert.include(withSourceUrlErr.description ?? '', 'at b (evalURL.js:3:11)');
+    assert.isOk(withSourceUrlMsg.stackTrace);
+    const withSourceUrlStack =
+        await ctx.debuggerWorkspaceBinding.createStackTraceFromProtocolRuntime(withSourceUrlMsg.stackTrace, ctx.target);
+    assert.deepEqual(
+        withSourceUrlStack.syncFragment.frames.slice(0, 4).map(frame => [frame.name, frame.uiSourceCode?.name()]),
+        [
+          ['b', 'evalURL.js'],
+          ['a', 'evalURL.js'],
+          ['evalSource', 'evalURL.js'],
+          ['eval', 'evalURL.js'],
+        ],
+    );
+    assert.strictEqual(withSourceUrlStack.asyncFragments[0]?.description, 'setTimeout');
+    assert.strictEqual(withSourceUrlStack.asyncFragments[0]?.frames[0].name, 'doEvalWithSourceURL');
+    const withSourceUrlSymbolized = expectSymbolizedErrorObject(
+        await ctx.debuggerWorkspaceBinding.createSymbolizedError(withSourceUrlErr, withSourceUrlMsg.exceptionDetails));
+    assert.strictEqual(withSourceUrlSymbolized.message, 'Error: Exception in eval:with sourceURL');
+    assert.strictEqual(withSourceUrlSymbolized.stackTrace.syncFragment.frames[0].name, 'b');
+    assert.strictEqual(withSourceUrlSymbolized.stackTrace.syncFragment.frames[0].uiSourceCode?.name(), 'evalURL.js');
+    assert.strictEqual(withSourceUrlSymbolized.stackTrace.syncFragment.frames[0].line, 2);
+    assert.strictEqual(withSourceUrlSymbolized.stackTrace.syncFragment.frames[0].column, 10);
+
+    const anonymousMsg = await evaluateAsyncExceptionCommand(ctx, 'doAnonymousEvalWith()');
+    assert.isUndefined(anonymousMsg.url);
+    assert.strictEqual(anonymousMsg.messageText, 'Uncaught Error: Exception in eval:anonymous');
+    assert.strictEqual(anonymousMsg.line, 2);
+    assert.strictEqual(anonymousMsg.column, 10);
+    assert.isOk(anonymousMsg.parameters);
+    const anonymousErr = toRemoteObject(ctx.runtimeModel, anonymousMsg.parameters[1]);
+    assert.include(anonymousErr.description ?? '', 'at b (eval at <anonymous>');
+    assert.isOk(anonymousMsg.stackTrace);
+    const anonymousStack =
+        await ctx.debuggerWorkspaceBinding.createStackTraceFromProtocolRuntime(anonymousMsg.stackTrace, ctx.target);
+    assert.deepEqual(
+        anonymousStack.syncFragment.frames.slice(0, 4).map(frame => frame.name),
+        ['b', 'a', 'evalSource', 'eval'],
+    );
+    const anonymousUISourceCode = anonymousStack.syncFragment.frames[0].uiSourceCode;
+    assert.isOk(anonymousUISourceCode);
+    assert.match(anonymousUISourceCode?.url() ?? '', /^debugger:\/\/\/VM\d+$/);
+    for (const frame of anonymousStack.syncFragment.frames.slice(0, 4)) {
+      assert.isEmpty(frame.url ?? '');
+      assert.strictEqual(frame.uiSourceCode, anonymousUISourceCode);
+    }
+    assert.strictEqual(anonymousStack.asyncFragments[0]?.description, 'setTimeout');
+    assert.strictEqual(anonymousStack.asyncFragments[0]?.frames[0].name, 'doAnonymousEvalWith');
+    const anonymousSymbolized = expectSymbolizedErrorObject(
+        await ctx.debuggerWorkspaceBinding.createSymbolizedError(anonymousErr, anonymousMsg.exceptionDetails));
+    assert.strictEqual(anonymousSymbolized.message, 'Error: Exception in eval:anonymous');
+    const anonymousSymbolizedFrame = anonymousSymbolized.stackTrace.syncFragment.frames[0];
+    assert.strictEqual(anonymousSymbolizedFrame.name, 'b');
+    assert.strictEqual(anonymousSymbolizedFrame.line, 2);
+    assert.strictEqual(anonymousSymbolizedFrame.column, 10);
+    assert.isTrue(anonymousSymbolizedFrame.isEval);
+    assert.isOk(anonymousSymbolizedFrame.evalOrigin);
+
+    assert.strictEqual(ctx.consoleModel.errors(), 2);
+  });
 });
 
 const XHR_LOGGING_SCRIPT = [

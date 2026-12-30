@@ -12,8 +12,10 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as AiUtilsModel from '../../models/ai-utils/ai-utils.js';
+import * as Bindings from '../../models/bindings/bindings.js';
 import * as IssuesManager from '../../models/issues_manager/issues_manager.js';
 import * as Logs from '../../models/logs/logs.js';
+import type * as StackTrace from '../../models/stack_trace/stack_trace.js';
 import * as Workspace from '../../models/workspace/workspace.js';
 import {
   createConsoleViewMessageWithStubDeps,
@@ -32,6 +34,7 @@ import {
   mockResourceTree,
 } from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
+import {stubFrame, StubParsedErrorStackTrace, StubStackTrace} from '../../testing/StackTraceHelpers.js';
 import {createViewFunctionStub} from '../../testing/ViewFunctionHelpers.js';
 import * as DataGrid from '../../ui/legacy/components/data_grid/data_grid.js';
 import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
@@ -5251,6 +5254,269 @@ describe('ConsoleViewMessage', () => {
       } finally {
         linkifier.dispose();
       }
+    });
+  });
+
+  describe('uncaught exceptions in eval', () => {
+    it('renders sourceURL and anonymous eval stack traces with async setTimeout parents', async () => {
+      const target = createTarget();
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+
+      const withSourceUrlStack = createStackTrace([
+        '8::b::evalURL.js::4::20',
+        '8::a::evalURL.js::9::14',
+        '8::evalSource::evalURL.js::12::10',
+        '8::eval::evalURL.js::13::8',
+        '6::::::33::33',
+      ]);
+      withSourceUrlStack.parent = {
+        description: 'setTimeout',
+        ...createStackTrace([
+          '6::doEvalWithSourceURL::::33::10',
+          '7::::test://evaluations/1/eval-helper.js::43::0',
+        ]),
+      };
+      const withSourceUrlError = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+        className: 'Error',
+        description: [
+          'Error: Exception in eval:with sourceURL',
+          '    at b (evalURL.js:5:21)',
+          '    at a (evalURL.js:10:15)',
+          '    at evalSource (evalURL.js:13:11)',
+          '    at eval (evalURL.js:14:9)',
+          '    at eval (<anonymous>)',
+          '    at <anonymous>:34:34',
+        ].join('\n'),
+        objectId: 'err-1' as Protocol.Runtime.RemoteObjectId,
+      });
+      const withSourceUrlExceptionDetails: Protocol.Runtime.ExceptionDetails = {
+        exceptionId: 1,
+        text: 'Uncaught',
+        lineNumber: 4,
+        columnNumber: 20,
+        scriptId: '8' as Protocol.Runtime.ScriptId,
+        url: 'evalURL.js',
+        stackTrace: withSourceUrlStack,
+      };
+      const withSourceUrlRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Protocol.Log.LogEntrySource.Javascript,
+          Protocol.Log.LogEntryLevel.Error,
+          'Uncaught Error: Exception in eval:with sourceURL',
+          {
+            url: Platform.DevToolsPath.urlString`evalURL.js`,
+            line: 4,
+            column: 20,
+            scriptId: '8' as Protocol.Runtime.ScriptId,
+            parameters: [SDK.RemoteObject.RemoteObject.fromLocalObject('Uncaught'), withSourceUrlError],
+            stackTrace: withSourceUrlStack,
+            timestamp: 1,
+            exceptionDetails: withSourceUrlExceptionDetails,
+          },
+      );
+
+      const anonymousStack = createStackTrace([
+        '10::b::::4::20',
+        '10::a::::9::14',
+        '10::evalSource::::12::10',
+        '10::eval::::13::8',
+        '6::::::39::33',
+      ]);
+      anonymousStack.parent = {
+        description: 'setTimeout',
+        ...createStackTrace([
+          '6::doAnonymousEvalWith::::39::10',
+          '9::::test://evaluations/2/eval-helper.js::46::0',
+        ]),
+      };
+      const anonymousError = runtimeModel.createRemoteObject({
+        type: Protocol.Runtime.RemoteObjectType.Object,
+        subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+        className: 'Error',
+        description: [
+          'Error: Exception in eval:anonymous',
+          '    at b (eval at <anonymous> (http://example.com/inspected-page.html:40:34), <anonymous>:5:21)',
+          '    at a (eval at <anonymous> (http://example.com/inspected-page.html:40:34), <anonymous>:10:15)',
+          '    at evalSource (eval at <anonymous> (http://example.com/inspected-page.html:40:34), <anonymous>:13:11)',
+          '    at eval (eval at <anonymous> (http://example.com/inspected-page.html:40:34), <anonymous>:14:9)',
+          '    at eval (<anonymous>)',
+          '    at <anonymous>:40:34',
+        ].join('\n'),
+        objectId: 'err-2' as Protocol.Runtime.RemoteObjectId,
+      });
+      const anonymousExceptionDetails: Protocol.Runtime.ExceptionDetails = {
+        exceptionId: 2,
+        text: 'Uncaught',
+        lineNumber: 4,
+        columnNumber: 20,
+        scriptId: '10' as Protocol.Runtime.ScriptId,
+        stackTrace: anonymousStack,
+      };
+      const anonymousRaw = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Protocol.Log.LogEntrySource.Javascript,
+          Protocol.Log.LogEntryLevel.Error,
+          'Uncaught Error: Exception in eval:anonymous',
+          {
+            line: 4,
+            column: 20,
+            scriptId: '10' as Protocol.Runtime.ScriptId,
+            parameters: [SDK.RemoteObject.RemoteObject.fromLocalObject('Uncaught'), anonymousError],
+            stackTrace: anonymousStack,
+            timestamp: 2,
+            exceptionDetails: anonymousExceptionDetails,
+          },
+      );
+
+      const evalOrigin = stubFrame<StackTrace.StackTrace.ParsedErrorStackFrame>({
+        name: '<anonymous>',
+        url: 'http://example.com/inspected-page.html',
+        line: 39,
+        column: 33,
+      });
+      const createSymbolizedErrorStub = sinon.stub(env.universe.debuggerWorkspaceBinding, 'createSymbolizedError');
+      createSymbolizedErrorStub.withArgs(withSourceUrlError, withSourceUrlExceptionDetails)
+          .resolves(new Bindings.SymbolizedError.SymbolizedErrorObject(
+              'Error: Exception in eval:with sourceURL',
+              StubParsedErrorStackTrace.create([
+                {name: 'b', url: 'evalURL.js', line: 4, column: 20},
+                {name: 'a', url: 'evalURL.js', line: 9, column: 14},
+                {name: 'evalSource', url: 'evalURL.js', line: 12, column: 10},
+                {name: 'eval', url: 'evalURL.js', line: 13, column: 8},
+                {name: 'eval', url: ''},
+                {name: '', url: '<anonymous>', line: 33, column: 33},
+              ]),
+              null,
+              ));
+      createSymbolizedErrorStub.withArgs(anonymousError, anonymousExceptionDetails)
+          .resolves(new Bindings.SymbolizedError.SymbolizedErrorObject(
+              'Error: Exception in eval:anonymous',
+              StubParsedErrorStackTrace.create([
+                {name: 'b', url: '<anonymous>', line: 4, column: 20, isEval: true, evalOrigin},
+                {name: 'a', url: '<anonymous>', line: 9, column: 14, isEval: true, evalOrigin},
+                {name: 'evalSource', url: '<anonymous>', line: 12, column: 10, isEval: true, evalOrigin},
+                {name: 'eval', url: '<anonymous>', line: 13, column: 8, isEval: true, evalOrigin},
+                {name: 'eval', url: ''},
+                {name: '', url: '<anonymous>', line: 39, column: 33},
+              ]),
+              null,
+              ));
+
+      const createStackTraceStub =
+          sinon.stub(env.universe.debuggerWorkspaceBinding, 'createStackTraceFromProtocolRuntime');
+      createStackTraceStub.withArgs(withSourceUrlStack, target)
+          .resolves(StubStackTrace.create(
+              [
+                'evalURL.js:b:4:20',
+                'evalURL.js:a:9:14',
+                'evalURL.js:evalSource:12:10',
+                'evalURL.js:eval:13:8',
+                'debugger:///VM6::33:33',
+              ],
+              [{
+                description: 'setTimeout',
+                frames: [
+                  'debugger:///VM6:doEvalWithSourceURL:33:10',
+                  'test://evaluations/1/eval-helper.js::43:0',
+                ],
+              }],
+              ));
+      createStackTraceStub.withArgs(anonymousStack, target)
+          .resolves(StubStackTrace.create(
+              [
+                'debugger:///VM10:b:4:20',
+                'debugger:///VM10:a:9:14',
+                'debugger:///VM10:evalSource:12:10',
+                'debugger:///VM10:eval:13:8',
+                'debugger:///VM6::39:33',
+              ],
+              [{
+                description: 'setTimeout',
+                frames: [
+                  'debugger:///VM6:doAnonymousEvalWith:39:10',
+                  'test://evaluations/2/eval-helper.js::46:0',
+                ],
+              }],
+              ));
+
+      const withSourceUrlView = createConsoleViewMessageWithStubDeps(withSourceUrlRaw);
+      const anonymousView = createConsoleViewMessageWithStubDeps(anonymousRaw);
+      const viewMessages = [withSourceUrlView.message, anonymousView.message];
+      for (const message of viewMessages) {
+        renderElementIntoDOM(message.toMessageElement(), {allowMultipleChildren: true});
+      }
+      await Promise.all(viewMessages.map(message => message.formatErrorStackPromiseForTest()));
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      sinon.assert.calledOnceWithExactly(
+          withSourceUrlView.linkifier.linkifyScriptLocation,
+          target,
+          '8' as Protocol.Runtime.ScriptId,
+          Platform.DevToolsPath.urlString`evalURL.js`,
+          4,
+          {columnNumber: 20, userMetric: undefined},
+      );
+      sinon.assert.calledOnceWithExactly(
+          anonymousView.linkifier.linkifyScriptLocation,
+          target,
+          '10' as Protocol.Runtime.ScriptId,
+          Platform.DevToolsPath.EmptyUrlString,
+          4,
+          {columnNumber: 20, userMetric: undefined},
+      );
+      sinon.assert.calledTwice(createSymbolizedErrorStub);
+      sinon.assert.calledTwice(createStackTraceStub);
+
+      for (const message of viewMessages) {
+        assert.isTrue(message.isExpandableTrace());
+        message.setTraceExpanded(true);
+      }
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const actual = viewMessages.map(message => message.element().deepTextContent().replace(/\u200b/g, ''));
+      assert.deepEqual(
+          actual[0].split('\n'),
+          [
+            'Uncaught Error: Exception in eval:with sourceURL',
+            '    at b (evalURL.js:5:21)',
+            '    at a (evalURL.js:10:15)',
+            '    at evalSource (evalURL.js:13:11)',
+            '    at eval (evalURL.js:14:9)',
+            '    at eval (<anonymous>)',
+            '    at <anonymous>:34:34',
+            'b @ evalURL.js:5',
+            'a @ evalURL.js:10',
+            'evalSource @ evalURL.js:13',
+            'eval @ evalURL.js:14',
+            '(anonymous) @ debugger:///VM6:34',
+            'setTimeout',
+            'doEvalWithSourceURL @ debugger:///VM6:34',
+            '(anonymous) @ test://evaluations/1/eval-helper.js:44',
+          ],
+      );
+      assert.deepEqual(
+          actual[1].split('\n'),
+          [
+            'Uncaught Error: Exception in eval:anonymous',
+            '    at b (eval at <anonymous> (example.com/inspected-page.html:40:34), <anonymous>:5:21)',
+            '    at a (eval at <anonymous> (example.com/inspected-page.html:40:34), <anonymous>:10:15)',
+            '    at evalSource (eval at <anonymous> (example.com/inspected-page.html:40:34), <anonymous>:13:11)',
+            '    at eval (eval at <anonymous> (example.com/inspected-page.html:40:34), <anonymous>:14:9)',
+            '    at eval (<anonymous>)',
+            '    at <anonymous>:40:34',
+            'b @ debugger:///VM10:5',
+            'a @ debugger:///VM10:10',
+            'evalSource @ debugger:///VM10:13',
+            'eval @ debugger:///VM10:14',
+            '(anonymous) @ debugger:///VM6:40',
+            'setTimeout',
+            'doAnonymousEvalWith @ debugger:///VM6:40',
+            '(anonymous) @ test://evaluations/2/eval-helper.js:47',
+          ],
+      );
     });
   });
 });

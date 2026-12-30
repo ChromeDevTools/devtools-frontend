@@ -4,7 +4,7 @@
 
 import {assert} from 'chai';
 
-import {describe, it} from '../../../test/api/mocha-interface.js';
+import {describe, it, type State} from '../../../test/api/mocha-interface.js';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -109,6 +109,148 @@ async function waitForStyleSheet(cssModel: SDK.CSSModel.CSSModel, urlSuffix: str
     return;
   }
   await waitForNextStyleSheet(cssModel, urlSuffix);
+}
+
+async function verifySuspendedCoverageSessions(
+    {inspectedPage, universe}: State,
+    jsCoveragePerBlock: boolean,
+    expectedJsCoverage: {type: CoverageType, usedSize: number, unusedSize: number, size: number},
+    ): Promise<void> {
+  const primaryTarget = universe.targetManager.primaryPageTarget();
+  assert.exists(primaryTarget);
+  const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
+  const cssModel = primaryTarget.model(SDK.CSSModel.CSSModel);
+  const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
+  const coverageModel = primaryTarget.model(CoverageModel);
+  assert.exists(debuggerModel);
+  assert.exists(cssModel);
+  assert.exists(runtimeModel);
+  assert.exists(coverageModel);
+
+  if (!runtimeModel.defaultExecutionContext()) {
+    await runtimeModel.once(SDK.RuntimeModel.Events.ExecutionContextCreated);
+  }
+  const executionContext = runtimeModel.defaultExecutionContext();
+  assert.exists(executionContext);
+
+  const evaluate = async(expression: string, awaitPromise = false): Promise<void> => {
+    const result = await executionContext.evaluate({
+      expression,
+      objectGroup: 'test',
+      includeCommandLineAPI: false,
+      silent: false,
+      returnByValue: true,
+      generatePreview: false,
+    },
+                                                   /* userGesture= */ false, awaitPromise);
+    assert.notProperty(result, 'error');
+    if ('exceptionDetails' in result) {
+      assert.isUndefined(result.exceptionDetails);
+    }
+  };
+
+  const resourcesPath = `${inspectedPage.getResourcesPath()}/coverage`;
+  const coverageJsUrl = urlString`${resourcesPath}/coverage.js`;
+  const highlightCssUrl = urlString`${resourcesPath}/highlight-in-source.css`;
+
+  const highlightCssLoaded = waitForStyleSheet(cssModel, '/coverage/highlight-in-source.css');
+  await evaluate(`new Promise((resolve, reject) => {
+    document.body.innerHTML = '<p class="class">\\n</p>';
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'coverage/highlight-in-source.css';
+    link.onload = () => resolve();
+    link.onerror = () => reject(new Error('Failed to load stylesheet'));
+    document.head.appendChild(link);
+  })`,
+                 true);
+  await highlightCssLoaded;
+
+  const getSummary = () => coverageModel.entries()
+                               .map(entry => ({
+                                      url: entry.url(),
+                                      type: entry.type(),
+                                      usedSize: entry.usedSize(),
+                                      unusedSize: entry.unusedSize(),
+                                      size: entry.size(),
+                                    }))
+                               .sort((a, b) => a.url.localeCompare(b.url));
+
+  // Session 1: inject script and run code while CoverageModel is suspended.
+  assert.isTrue(await coverageModel.start(jsCoveragePerBlock));
+  await coverageModel.startPolling();
+  await coverageModel.preSuspendModel();
+  await coverageModel.suspendModel();
+
+  const coverageScriptLoaded = waitForScript(debuggerModel, '/coverage/coverage.js');
+  await evaluate(`new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'coverage/coverage.js';
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error('Failed to load script'));
+    document.head.appendChild(script);
+  })`,
+                 true);
+  await coverageScriptLoaded;
+  await evaluate('performActions()');
+
+  // Script coverage must not be added to entries before the model resumes.
+  assert.isNull(coverageModel.getCoverageForUrl(coverageJsUrl));
+
+  await coverageModel.resumeModel();
+  await coverageModel.postResumeModel();
+  // Resuming restarts polling and immediately processes coverage gathered while suspended.
+  assert.exists(coverageModel.getCoverageForUrl(coverageJsUrl));
+
+  await coverageModel.stop();
+
+  const expectedInitial = [
+    {url: coverageJsUrl, ...expectedJsCoverage},
+    {
+      url: highlightCssUrl,
+      type: CoverageType.CSS,
+      usedSize: 67,
+      unusedSize: 142,
+      size: 209,
+    },
+  ].sort((a, b) => a.url.localeCompare(b.url));
+  assert.deepEqual(getSummary(), expectedInitial);
+
+  // Session 2: second session with suspend/resume preserves previous JS coverage.
+  assert.isTrue(await coverageModel.start(jsCoveragePerBlock));
+  await coverageModel.startPolling();
+  await coverageModel.preSuspendModel();
+  await coverageModel.suspendModel();
+  await coverageModel.resumeModel();
+  await coverageModel.postResumeModel();
+  await coverageModel.stop();
+  assert.deepEqual(getSummary(), expectedInitial);
+
+  // Suspend/resume while stopped, then reset, then run Session 3.
+  await coverageModel.preSuspendModel();
+  await coverageModel.suspendModel();
+  await coverageModel.resumeModel();
+  await coverageModel.postResumeModel();
+
+  const coverageReset = coverageModel.once(Events.CoverageReset);
+  coverageModel.reset();
+  await coverageReset;
+  assert.isEmpty(coverageModel.entries());
+
+  assert.isTrue(await coverageModel.start(jsCoveragePerBlock));
+  await coverageModel.startPolling();
+  await evaluate('performActions()');
+  await coverageModel.stop();
+
+  assert.deepEqual(getSummary(), [
+    {
+      url: highlightCssUrl,
+      type: CoverageType.CSS,
+      usedSize: 67,
+      unusedSize: 142,
+      size: 209,
+    },
+  ]);
 }
 
 describe('CoverageModel API Test', () => {
@@ -224,150 +366,14 @@ describe('CoverageModel API Test', () => {
     ]);
   });
 
-  it('preserves and clears coverage across model suspension and multiple sessions',
-     async ({inspectedPage, universe}) => {
-       const primaryTarget = universe.targetManager.primaryPageTarget();
-       assert.exists(primaryTarget);
-       const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
-       const cssModel = primaryTarget.model(SDK.CSSModel.CSSModel);
-       const runtimeModel = primaryTarget.model(SDK.RuntimeModel.RuntimeModel);
-       const coverageModel = primaryTarget.model(CoverageModel);
-       assert.exists(debuggerModel);
-       assert.exists(cssModel);
-       assert.exists(runtimeModel);
-       assert.exists(coverageModel);
-
-       if (!runtimeModel.defaultExecutionContext()) {
-         await runtimeModel.once(SDK.RuntimeModel.Events.ExecutionContextCreated);
-       }
-       const executionContext = runtimeModel.defaultExecutionContext();
-       assert.exists(executionContext);
-
-       const evaluate = async(expression: string, awaitPromise = false): Promise<void> => {
-         const result = await executionContext.evaluate({
-           expression,
-           objectGroup: 'test',
-           includeCommandLineAPI: false,
-           silent: false,
-           returnByValue: true,
-           generatePreview: false,
-         },
-                                                        /* userGesture= */ false, awaitPromise);
-         assert.notProperty(result, 'error');
-         if ('exceptionDetails' in result) {
-           assert.isUndefined(result.exceptionDetails);
-         }
-       };
-
-       const resourcesPath = `${inspectedPage.getResourcesPath()}/coverage`;
-       const coverageJsUrl = urlString`${resourcesPath}/coverage.js`;
-       const highlightCssUrl = urlString`${resourcesPath}/highlight-in-source.css`;
-
-       const highlightCssLoaded = waitForStyleSheet(cssModel, '/coverage/highlight-in-source.css');
-       await evaluate(`new Promise((resolve, reject) => {
-          document.body.innerHTML = '<p class="class">\\n</p>';
-          const link = document.createElement('link');
-          link.rel = 'stylesheet';
-          link.href = 'coverage/highlight-in-source.css';
-          link.onload = () => resolve();
-          link.onerror = () => reject(new Error('Failed to load stylesheet'));
-          document.head.appendChild(link);
-        })`,
-                      true);
-       await highlightCssLoaded;
-
-       const getSummary = () => coverageModel.entries()
-                                    .map(entry => ({
-                                           url: entry.url(),
-                                           type: entry.type(),
-                                           usedSize: entry.usedSize(),
-                                           unusedSize: entry.unusedSize(),
-                                           size: entry.size(),
-                                         }))
-                                    .sort((a, b) => a.url.localeCompare(b.url));
-
-       // Session 1: inject script and run code while CoverageModel is suspended.
-       assert.isTrue(await coverageModel.start(/* jsCoveragePerBlock= */ true));
-       await coverageModel.startPolling();
-       await coverageModel.preSuspendModel();
-       await coverageModel.suspendModel();
-
-       const coverageScriptLoaded = waitForScript(debuggerModel, '/coverage/coverage.js');
-       await evaluate(`new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          script.src = 'coverage/coverage.js';
-          script.onload = () => resolve();
-          script.onerror = () => reject(new Error('Failed to load script'));
-          document.head.appendChild(script);
-        })`,
-                      true);
-       await coverageScriptLoaded;
-       await evaluate('performActions()');
-
-       // Script coverage must not be added to entries before the model resumes.
-       assert.isNull(coverageModel.getCoverageForUrl(coverageJsUrl));
-
-       await coverageModel.resumeModel();
-       await coverageModel.postResumeModel();
-       // Resuming restarts polling and immediately processes coverage gathered while suspended.
-       assert.exists(coverageModel.getCoverageForUrl(coverageJsUrl));
-
-       await coverageModel.stop();
-
-       const expectedInitial = [
-         {
-           url: coverageJsUrl,
-           type: CoverageType.JAVA_SCRIPT,
-           usedSize: 360,
-           unusedSize: 208,
-           size: 568,
-         },
-         {
-           url: highlightCssUrl,
-           type: CoverageType.CSS,
-           usedSize: 67,
-           unusedSize: 142,
-           size: 209,
-         },
-       ].sort((a, b) => a.url.localeCompare(b.url));
-       assert.deepEqual(getSummary(), expectedInitial);
-
-       // Session 2: second session with suspend/resume preserves previous JS coverage.
-       assert.isTrue(await coverageModel.start(/* jsCoveragePerBlock= */ true));
-       await coverageModel.startPolling();
-       await coverageModel.preSuspendModel();
-       await coverageModel.suspendModel();
-       await coverageModel.resumeModel();
-       await coverageModel.postResumeModel();
-       await coverageModel.stop();
-       assert.deepEqual(getSummary(), expectedInitial);
-
-       // Suspend/resume while stopped, then reset, then run Session 3.
-       await coverageModel.preSuspendModel();
-       await coverageModel.suspendModel();
-       await coverageModel.resumeModel();
-       await coverageModel.postResumeModel();
-
-       const coverageReset = coverageModel.once(Events.CoverageReset);
-       coverageModel.reset();
-       await coverageReset;
-       assert.isEmpty(coverageModel.entries());
-
-       assert.isTrue(await coverageModel.start(/* jsCoveragePerBlock= */ true));
-       await coverageModel.startPolling();
-       await evaluate('performActions()');
-       await coverageModel.stop();
-
-       assert.deepEqual(getSummary(), [
-         {
-           url: highlightCssUrl,
-           type: CoverageType.CSS,
-           usedSize: 67,
-           unusedSize: 142,
-           size: 209,
-         },
-       ]);
-     });
+  it('preserves and clears coverage across model suspension and multiple sessions', async state => {
+    await verifySuspendedCoverageSessions(state, /* jsCoveragePerBlock= */ true, {
+      type: CoverageType.JAVA_SCRIPT,
+      usedSize: 360,
+      unusedSize: 208,
+      size: 568,
+    });
+  });
 
   it('reports per-block JS and CSS coverage before and after page reload', async ({inspectedPage, universe}) => {
     const primaryTarget = universe.targetManager.primaryPageTarget();
@@ -498,5 +504,14 @@ describe('CoverageModel API Test', () => {
         size: 209,
       },
     ]);
+  });
+
+  it('preserves and clears per-function coverage across model suspension and multiple sessions', async state => {
+    await verifySuspendedCoverageSessions(state, /* jsCoveragePerBlock= */ false, {
+      type: CoverageType.JAVA_SCRIPT | CoverageType.JAVA_SCRIPT_PER_FUNCTION,
+      usedSize: 411,
+      unusedSize: 157,
+      size: 568,
+    });
   });
 });

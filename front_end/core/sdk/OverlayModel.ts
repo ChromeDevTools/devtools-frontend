@@ -106,7 +106,7 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
   #showDebugBordersSetting: Common.Settings.Setting<boolean>;
   #showFPSCounterSetting: Common.Settings.Setting<boolean>;
   #showScrollBottleneckRectsSetting: Common.Settings.Setting<boolean>;
-  #registeredListeners: Common.EventTarget.EventDescriptor[] = [];
+  #settingsDisposables?: DisposableStack;
   #showViewportSizeOnResize = true;
   #persistentHighlighter: OverlayPersistentHighlighter|null;
   readonly #sourceOrderHighlighter: SourceOrderHighlighter;
@@ -193,7 +193,8 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
     }));
 
     this.registerDeferred(() => {
-      Common.EventTarget.removeEventListeners(this.#registeredListeners);
+      this.#settingsDisposables?.dispose();
+      this.#settingsDisposables = undefined;
     });
 
     this.#sourceOrderHighlighter = new SourceOrderHighlighter(this);
@@ -250,22 +251,22 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
   }
 
   async #wireAgentToSettings(): Promise<void> {
-    this.#registeredListeners = [
-      this.#showPaintRectsSetting.addChangeListener(
-          () => this.overlayAgent.invoke_setShowPaintRects({result: this.#showPaintRectsSetting.get()})),
-      this.#showLayoutShiftRegionsSetting.addChangeListener(
-          () =>
-              this.overlayAgent.invoke_setShowLayoutShiftRegions({result: this.#showLayoutShiftRegionsSetting.get()})),
-      this.#showAdHighlightsSetting.addChangeListener(
-          () => this.overlayAgent.invoke_setShowAdHighlights({show: this.#showAdHighlightsSetting.get()})),
-      this.#showDebugBordersSetting.addChangeListener(
-          () => this.overlayAgent.invoke_setShowDebugBorders({show: this.#showDebugBordersSetting.get()})),
-      this.#showFPSCounterSetting.addChangeListener(
-          () => this.overlayAgent.invoke_setShowFPSCounter({show: this.#showFPSCounterSetting.get()})),
-      this.#showScrollBottleneckRectsSetting.addChangeListener(
-          () => this.overlayAgent.invoke_setShowScrollBottleneckRects(
-              {show: this.#showScrollBottleneckRectsSetting.get()})),
-    ];
+    this.#settingsDisposables?.dispose();
+    const stack = new DisposableStack();
+    stack.use(this.#showPaintRectsSetting.addChangeListener(
+        () => this.overlayAgent.invoke_setShowPaintRects({result: this.#showPaintRectsSetting.get()})));
+    stack.use(this.#showLayoutShiftRegionsSetting.addChangeListener(
+        () => this.overlayAgent.invoke_setShowLayoutShiftRegions({result: this.#showLayoutShiftRegionsSetting.get()})));
+    stack.use(this.#showAdHighlightsSetting.addChangeListener(
+        () => this.overlayAgent.invoke_setShowAdHighlights({show: this.#showAdHighlightsSetting.get()})));
+    stack.use(this.#showDebugBordersSetting.addChangeListener(
+        () => this.overlayAgent.invoke_setShowDebugBorders({show: this.#showDebugBordersSetting.get()})));
+    stack.use(this.#showFPSCounterSetting.addChangeListener(
+        () => this.overlayAgent.invoke_setShowFPSCounter({show: this.#showFPSCounterSetting.get()})));
+    stack.use(this.#showScrollBottleneckRectsSetting.addChangeListener(
+        () => this.overlayAgent.invoke_setShowScrollBottleneckRects(
+            {show: this.#showScrollBottleneckRectsSetting.get()})));
+    this.#settingsDisposables = stack;
 
     if (this.#showPaintRectsSetting.get()) {
       void this.overlayAgent.invoke_setShowPaintRects({result: true});
@@ -297,7 +298,8 @@ export class OverlayModel extends SDKModel<EventTypes> implements ProtocolProxyA
   }
 
   override async suspendModel(): Promise<void> {
-    Common.EventTarget.removeEventListeners(this.#registeredListeners);
+    this.#settingsDisposables?.dispose();
+    this.#settingsDisposables = undefined;
     await this.overlayAgent.invoke_disable();
   }
 

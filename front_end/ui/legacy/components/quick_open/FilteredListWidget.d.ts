@@ -44,6 +44,13 @@ export declare class FilteredListWidget extends FilteredListWidgetBase implement
     isItemSelectable(_item: number): boolean;
     selectedItemChanged(_from: number | null, _to: number | null, fromElement: Element | null, toElement: Element | null): void;
     private onClick;
+    /**
+     * Builds the comma-separated announcement string read by screen readers
+     * when navigating list items. Walks down to leaf elements (treating
+     * `<devtools-highlight>` as a single leaf so unhighlighted sibling text
+     * around `<span class="highlight">` matches is preserved), skips `<style>`,
+     * and maps `.new-badge` elements to the localized "New feature" label.
+     */
     private textForSelectedItem;
     private onMouseMove;
     setQuery(query: string): void;

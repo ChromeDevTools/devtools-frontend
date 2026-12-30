@@ -434,6 +434,13 @@ const UIStrings = {
 };
 const str_ = i18n.i18n.registerUIStrings('panels/application/AppManifestView.ts', UIStrings);
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
+/* eslint-enable @typescript-eslint/naming-convention */
+function validObjectEntries(items) {
+    if (!Array.isArray(items)) {
+        return [];
+    }
+    return items.filter((item) => Boolean(item) && typeof item === 'object' && !Array.isArray(item));
+}
 function renderSectionHeader(text, output) {
     // clang-format off
     return html `
@@ -1103,7 +1110,7 @@ export class AppManifestView extends AppManifestViewBase {
         return null;
     }
     parseSizes(sizes, resourceName, imageUrl, imageResourceErrors) {
-        const rawSizeArray = sizes ? sizes.split(/\s+/) : [];
+        const rawSizeArray = typeof sizes === 'string' && sizes ? sizes.split(/\s+/) : [];
         const parsedSizes = [];
         for (const size of rawSizeArray) {
             if (size === 'any') {
@@ -1161,7 +1168,8 @@ export class AppManifestView extends AppManifestViewBase {
     isScreenshot) {
         const imageResourceErrors = [];
         const resourceName = isScreenshot ? i18nString(UIStrings.screenshot) : i18nString(UIStrings.icon);
-        if (!imageResource.src) {
+        if (!imageResource || typeof imageResource !== 'object' || typeof imageResource.src !== 'string' ||
+            !imageResource.src) {
             imageResourceErrors.push(i18nString(UIStrings.sSrcIsNotSet, { PH1: resourceName }));
             return { imageResourceErrors };
         }
@@ -1257,7 +1265,7 @@ export class AppManifestView extends AppManifestViewBase {
         };
     }
     async #processIcons(parsedManifest, url) {
-        const icons = parsedManifest['icons'] || [];
+        const icons = validObjectEntries(parsedManifest['icons']);
         const imageErrors = [];
         const processedIcons = [];
         let squareSizedIconAvailable = false;
@@ -1276,7 +1284,7 @@ export class AppManifestView extends AppManifestViewBase {
         return { icons: processedIconsByTitle, imageResourceErrors: imageErrors };
     }
     async #processShortcuts(parsedManifest, url) {
-        const shortcuts = parsedManifest['shortcuts'] || [];
+        const shortcuts = validObjectEntries(parsedManifest['shortcuts']);
         const processedShortcuts = [];
         const warnings = [];
         const imageErrors = [];
@@ -1285,15 +1293,17 @@ export class AppManifestView extends AppManifestViewBase {
         }
         let shortcutIndex = 1;
         for (const shortcut of shortcuts) {
-            const shortcutUrl = Common.ParsedURL.ParsedURL.completeURL(url, shortcut.url);
-            const shortcutIcons = shortcut.icons || [];
+            const shortcutRawUrl = typeof shortcut.url === 'string' ? shortcut.url : '';
+            const shortcutUrl = (typeof shortcut.url === 'string' ? Common.ParsedURL.ParsedURL.completeURL(url, shortcut.url) :
+                Platform.DevToolsPath.EmptyUrlString);
+            const shortcutIcons = validObjectEntries(shortcut.icons);
             const processedIcons = [];
             let hasShortcutIconLargeEnough = false;
             for (const shortcutIcon of shortcutIcons) {
                 const result = await this.#processImageResource(url, shortcutIcon, /** isScreenshot= */ false);
                 processedIcons.push(result);
                 imageErrors.push(...result.imageResourceErrors);
-                if (!hasShortcutIconLargeEnough && shortcutIcon.sizes) {
+                if (!hasShortcutIconLargeEnough && typeof shortcutIcon.sizes === 'string') {
                     const shortcutIconSize = shortcutIcon.sizes.match(/^(\d+)x(\d+)$/);
                     if (shortcutIconSize && Number(shortcutIconSize[1]) >= 96 && Number(shortcutIconSize[2]) >= 96) {
                         hasShortcutIconLargeEnough = true;
@@ -1305,7 +1315,7 @@ export class AppManifestView extends AppManifestViewBase {
                 name: shortcut.name,
                 shortName: shortcut.short_name,
                 description: shortcut.description,
-                url: shortcut.url,
+                url: shortcutRawUrl,
                 shortcutUrl,
                 icons: iconsByTitle,
             });
@@ -1317,7 +1327,7 @@ export class AppManifestView extends AppManifestViewBase {
         return { shortcuts: processedShortcuts, warnings, imageResourceErrors: imageErrors };
     }
     async #processScreenshots(parsedManifest, url) {
-        const screenshots = parsedManifest['screenshots'] || [];
+        const screenshots = validObjectEntries(parsedManifest['screenshots']);
         const processedScreenshots = [];
         const warnings = [];
         const imageErrors = [];
@@ -1401,7 +1411,7 @@ export class AppManifestView extends AppManifestViewBase {
     }
     #processProtocolHandlers(parsedManifest, url) {
         return {
-            protocolHandlers: parsedManifest['protocol_handlers'] || [],
+            protocolHandlers: validObjectEntries(parsedManifest['protocol_handlers']),
             manifestLink: url,
         };
     }

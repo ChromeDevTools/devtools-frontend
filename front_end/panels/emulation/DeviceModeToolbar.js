@@ -14,7 +14,7 @@ import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as MobileThrottling from '../mobile_throttling/mobile_throttling.js';
 class AutoWidthSelectDirective extends Directive.Directive {
-    static itemWidthCache = new Map();
+    #itemWidthCache = new Map();
     constructor(partInfo) {
         super(partInfo);
         if (partInfo.type !== Directive.PartType.ELEMENT) {
@@ -23,7 +23,7 @@ class AutoWidthSelectDirective extends Directive.Directive {
     }
     update(part, [text]) {
         const select = part.element;
-        let widthPx = AutoWidthSelectDirective.itemWidthCache.get(text);
+        let widthPx = this.#itemWidthCache.get(text);
         if (!widthPx) {
             // eslint-disable-next-line @devtools/no-imperative-dom-api
             const measuringElement = document.createElement('select');
@@ -40,7 +40,7 @@ class AutoWidthSelectDirective extends Directive.Directive {
             measuringElement.remove();
             widthPx = width ? `${width}px` : '';
             if (width > 0) {
-                AutoWidthSelectDirective.itemWidthCache.set(text, widthPx);
+                this.#itemWidthCache.set(text, widthPx);
             }
         }
         select.style.width = widthPx;

@@ -596,6 +596,7 @@ panels/issues/GenericIssueDetailsView.test.js
 panels/issues/IssueView.test.js
 panels/issues/IssuesPane.test.js
 panels/layer_viewer/LayerTreeOutline.test.js
+panels/layer_viewer/Layers3DView.test.js
 panels/layer_viewer/layer_viewer.test.js
 panels/layers/LayerTreeModel.test.js
 panels/layers/LayersPanel.test.js
@@ -791,6 +792,7 @@ panels/timeline/TimelinePanelRightToolbarA11y.test.js
 panels/timeline/TimelinePanelToolbarA11y.test.js
 panels/timeline/TimelineSelection.test.js
 panels/timeline/TimelineSelectorStatsView.test.js
+panels/timeline/TimelineSettingsPaneA11y.test.js
 panels/timeline/TimelineTreeView.test.js
 panels/timeline/TimelineUIUtils.test.js
 panels/timeline/TimingsTrackAppender.test.js

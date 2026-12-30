@@ -2913,6 +2913,7 @@ var SwatchPopoverHelper = class extends Common4.ObjectWrapper.ObjectWrapper {
   hideProxy;
   boundOnKeyDown;
   boundFocusOut;
+  boundOnAnchorMouseDown;
   isHidden;
   anchorElement;
   view;
@@ -2928,6 +2929,7 @@ var SwatchPopoverHelper = class extends Common4.ObjectWrapper.ObjectWrapper {
     this.hideProxy = this.hide.bind(this, true);
     this.boundOnKeyDown = this.onKeyDown.bind(this);
     this.boundFocusOut = this.onFocusOut.bind(this);
+    this.boundOnAnchorMouseDown = this.onAnchorMouseDown.bind(this);
     this.isHidden = true;
     this.anchorElement = null;
   }
@@ -2937,6 +2939,19 @@ var SwatchPopoverHelper = class extends Common4.ObjectWrapper.ObjectWrapper {
       return;
     }
     this.hideProxy();
+  }
+  /**
+   * Stops `mousedown` on the anchor from moving focus out of the popover.
+   * Without this, `onFocusOut` hides the popover before `click` runs, so the
+   * `click` handler reopens it instead of closing it.
+   *
+   * Must be registered in the capture phase (`true`) because anchor internals
+   * such as `ColorSwatch` stop `mousedown` propagation.
+   */
+  onAnchorMouseDown(event) {
+    if (this.anchorElement && event.composedPath().includes(this.anchorElement)) {
+      event.preventDefault();
+    }
   }
   setAnchorElement(anchorElement) {
     this.anchorElement = anchorElement;
@@ -2961,6 +2976,7 @@ var SwatchPopoverHelper = class extends Common4.ObjectWrapper.ObjectWrapper {
     this.reposition();
     view.focus();
     const document2 = this.popover.element.ownerDocument;
+    document2.addEventListener("mousedown", this.boundOnAnchorMouseDown, true);
     document2.addEventListener("mousedown", this.hideProxy, false);
     if (document2.defaultView) {
       document2.defaultView.addEventListener("resize", this.hideProxy, false);
@@ -2997,6 +3013,7 @@ var SwatchPopoverHelper = class extends Common4.ObjectWrapper.ObjectWrapper {
     const document2 = this.popover.element.ownerDocument;
     this.isHidden = true;
     this.popover.hide();
+    document2.removeEventListener("mousedown", this.boundOnAnchorMouseDown, true);
     document2.removeEventListener("mousedown", this.hideProxy, false);
     if (document2.defaultView) {
       document2.defaultView.removeEventListener("resize", this.hideProxy, false);

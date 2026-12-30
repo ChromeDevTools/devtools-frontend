@@ -1998,7 +1998,7 @@ var Layers3DView = class extends Layers3DViewBase {
         return;
       }
       const t = rect.intersectWithLine(projectionMatrix, x0, y0);
-      if (t && t < closestIntersectionPoint) {
+      if (t !== void 0 && t < closestIntersectionPoint) {
         closestIntersectionPoint = t;
         closestObject = rect.relatedObject;
       }

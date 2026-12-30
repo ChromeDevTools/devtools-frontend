@@ -54,6 +54,7 @@
     "../../../../../../front_end/panels/timeline/TimelinePanelToolbarA11y.test.ts",
     "../../../../../../front_end/panels/timeline/TimelineSelection.test.ts",
     "../../../../../../front_end/panels/timeline/TimelineSelectorStatsView.test.ts",
+    "../../../../../../front_end/panels/timeline/TimelineSettingsPaneA11y.test.ts",
     "../../../../../../front_end/panels/timeline/TimelineTreeView.test.ts",
     "../../../../../../front_end/panels/timeline/TimelineUIUtils.test.ts",
     "../../../../../../front_end/panels/timeline/TimingsTrackAppender.test.ts",

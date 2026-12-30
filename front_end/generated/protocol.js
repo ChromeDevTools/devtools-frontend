@@ -1284,6 +1284,8 @@ export var Log;
     let LogEntryCategory;
     (function (LogEntryCategory) {
         LogEntryCategory["Cors"] = "cors";
+        LogEntryCategory["Fetch4xx"] = "fetch-4xx";
+        LogEntryCategory["Xhr4xx"] = "xhr-4xx";
     })(LogEntryCategory = Log.LogEntryCategory || (Log.LogEntryCategory = {}));
     let ViolationSettingName;
     (function (ViolationSettingName) {
@@ -2046,7 +2048,7 @@ export var Page;
         PermissionsPolicyFeature["SubApps"] = "sub-apps";
         PermissionsPolicyFeature["Summarizer"] = "summarizer";
         PermissionsPolicyFeature["SyncXhr"] = "sync-xhr";
-        PermissionsPolicyFeature["Tools"] = "tools";
+        PermissionsPolicyFeature["ToolComposition"] = "tool-composition";
         PermissionsPolicyFeature["Translator"] = "translator";
         PermissionsPolicyFeature["UnboundedElement"] = "unbounded-element";
         PermissionsPolicyFeature["Unload"] = "unload";
@@ -2376,6 +2378,11 @@ export var Page;
         StartScreenRecordingRequestCaptureArea["Target"] = "target";
         StartScreenRecordingRequestCaptureArea["BrowserWindow"] = "browserWindow";
     })(StartScreenRecordingRequestCaptureArea = Page.StartScreenRecordingRequestCaptureArea || (Page.StartScreenRecordingRequestCaptureArea = {}));
+    let StartScreenRecordingRequestFormat;
+    (function (StartScreenRecordingRequestFormat) {
+        StartScreenRecordingRequestFormat["Mp4"] = "mp4";
+        StartScreenRecordingRequestFormat["Webm"] = "webm";
+    })(StartScreenRecordingRequestFormat = Page.StartScreenRecordingRequestFormat || (Page.StartScreenRecordingRequestFormat = {}));
     let SetWebLifecycleStateRequestState;
     (function (SetWebLifecycleStateRequestState) {
         SetWebLifecycleStateRequestState["Frozen"] = "frozen";

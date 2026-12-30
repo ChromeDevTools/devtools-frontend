@@ -301,11 +301,12 @@ ol.tree-outline.tree-variant-navigation:not(.hide-selection-when-blurred) li.sel
   }
 
   ol.tree-outline:not(.hide-selection-when-blurred) li.selected,
-  .tree-outline:not(.hide-selection-when-blurred) li.selected .tree-element-title,
-  .tree-outline:not(.hide-selection-when-blurred) li.selected:focus,
-  .tree-outline:not(.hide-selection-when-blurred) li:focus-visible .tree-element-title,
-  .tree-outline:not(.hide-selection-when-blurred) li.selected:focus .tree-element-title,
-  .tree-outline:not(.hide-selection-when-blurred) li.selected span,
+  ol.tree-outline:not(.hide-selection-when-blurred) li.selected .tree-element-title,
+  ol.tree-outline:not(.hide-selection-when-blurred) li.selected:focus,
+  :host-context(.theme-with-dark-background) ol.tree-outline.tree-variant-navigation:not(.hide-selection-when-blurred) li.selected:focus,
+  ol.tree-outline:not(.hide-selection-when-blurred) li:focus-visible .tree-element-title,
+  ol.tree-outline:not(.hide-selection-when-blurred) li.selected:focus .tree-element-title,
+  ol.tree-outline:not(.hide-selection-when-blurred) li.selected span,
   .tree-outline.hide-selection-when-blurred .selected:focus-visible span {
     forced-color-adjust: none;
     color: HighlightText;

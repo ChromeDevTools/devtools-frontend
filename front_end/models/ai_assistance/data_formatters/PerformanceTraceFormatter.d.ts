@@ -36,11 +36,28 @@ export declare class PerformanceTraceFormatter {
     formatCriticalRequests(): Promise<string>;
     formatMainThreadBottomUpSummary(): Promise<string>;
     formatThirdPartySummary(): Promise<string>;
+    /**
+     * Formats top main-thread long tasks within `bounds` with script attribution.
+     */
+    formatLongTasks(bounds: Trace.Types.Timing.TraceWindowMicro, options?: {
+        navigationId?: string;
+        limit?: number;
+        minDurationMicros?: number;
+    }): string;
+    /**
+     * Formats top main-thread long tasks across all insight-set main threads in
+     * the trace (falling back to full trace bounds when no insight sets exist).
+     */
+    formatTraceLongTasks(options?: {
+        limit?: number;
+        minDurationMicros?: number;
+    }): string;
     formatLongestTasks(): Promise<string>;
     formatMainThreadTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): Promise<string>;
     formatNetworkTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro): string;
     formatExtensionTrackSummary(bounds: Trace.Types.Timing.TraceWindowMicro, options?: ExtensionTrackSummaryOptions): ExtensionTrackSummaryResult;
     formatCallTree(tree: AICallTree, headerLevel?: number): Promise<string>;
+    get emittedCompressedNetworkRequests(): boolean;
     formatNetworkRequests(requests: readonly Trace.Types.Events.SyntheticNetworkRequest[], options?: NetworkRequestFormatOptions): string;
     static callFrameDataFormatDescription: string;
     /**

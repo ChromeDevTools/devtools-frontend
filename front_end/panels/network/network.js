@@ -2151,6 +2151,8 @@ var Log;
   let LogEntryCategory;
   ((LogEntryCategory2) => {
     LogEntryCategory2["Cors"] = "cors";
+    LogEntryCategory2["Fetch4xx"] = "fetch-4xx";
+    LogEntryCategory2["Xhr4xx"] = "xhr-4xx";
   })(LogEntryCategory = Log3.LogEntryCategory || (Log3.LogEntryCategory = {}));
   let ViolationSettingName;
   ((ViolationSettingName2) => {
@@ -2815,7 +2817,7 @@ var Page;
     PermissionsPolicyFeature2["SubApps"] = "sub-apps";
     PermissionsPolicyFeature2["Summarizer"] = "summarizer";
     PermissionsPolicyFeature2["SyncXhr"] = "sync-xhr";
-    PermissionsPolicyFeature2["Tools"] = "tools";
+    PermissionsPolicyFeature2["ToolComposition"] = "tool-composition";
     PermissionsPolicyFeature2["Translator"] = "translator";
     PermissionsPolicyFeature2["UnboundedElement"] = "unbounded-element";
     PermissionsPolicyFeature2["Unload"] = "unload";
@@ -3117,6 +3119,11 @@ var Page;
     StartScreenRecordingRequestCaptureArea2["Target"] = "target";
     StartScreenRecordingRequestCaptureArea2["BrowserWindow"] = "browserWindow";
   })(StartScreenRecordingRequestCaptureArea = Page2.StartScreenRecordingRequestCaptureArea || (Page2.StartScreenRecordingRequestCaptureArea = {}));
+  let StartScreenRecordingRequestFormat;
+  ((StartScreenRecordingRequestFormat2) => {
+    StartScreenRecordingRequestFormat2["Mp4"] = "mp4";
+    StartScreenRecordingRequestFormat2["Webm"] = "webm";
+  })(StartScreenRecordingRequestFormat = Page2.StartScreenRecordingRequestFormat || (Page2.StartScreenRecordingRequestFormat = {}));
   let SetWebLifecycleStateRequestState;
   ((SetWebLifecycleStateRequestState2) => {
     SetWebLifecycleStateRequestState2["Frozen"] = "frozen";
@@ -16132,21 +16139,25 @@ var i18nString15 = i18n31.i18n.getLocalizedString.bind(void 0, str_16);
 var { render: render14, html: html14 } = Lit2;
 var MAX_LENGTH = 3e3;
 var DEFAULT_VIEW13 = (input, output, target) => {
-  const onContextMenuShowMore = (event) => {
+  const isTruncated = !input.showMore && input.text.length > MAX_LENGTH;
+  const onContextMenu = (event) => {
+    if (!input.copy && !isTruncated) {
+      return;
+    }
     const contextMenu = new UI16.ContextMenu.ContextMenu(event);
     if (input.copy) {
       contextMenu.clipboardSection().appendItem(i18nString15(UIStrings16.copy), input.copy, { jslogContext: "copy" });
     }
-    if (!input.showMore && input.text.length > MAX_LENGTH) {
+    if (isTruncated) {
       contextMenu.newSection().appendItem(i18nString15(UIStrings16.showMore), input.onToggle, { jslogContext: "show-more" });
     }
     void contextMenu.show();
   };
   render14(
     html14`<span
-            @contextmenu=${onContextMenuShowMore}
+            @contextmenu=${onContextMenu}
             >${input.showMore ? input.text : input.text.substr(0, MAX_LENGTH)}</span>
-          ${!input.showMore && input.text.length > MAX_LENGTH ? html14`<devtools-button
+          ${isTruncated ? html14`<devtools-button
             .variant=${Buttons7.Button.Variant.OUTLINED}
             .jslogContext=${"show-more"}
             @click=${input.onToggle}>

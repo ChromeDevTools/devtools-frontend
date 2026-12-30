@@ -1480,7 +1480,7 @@ export class NavigatorView extends NavigatorViewBase {
         this.requestUpdate();
     }
     async #renameShortcut() {
-        if (!(this.#selectedNode instanceof NavigatorUISourceCodeTreeNode) ||
+        if (this.isRenaming() || !(this.#selectedNode instanceof NavigatorUISourceCodeTreeNode) ||
             !this.#selectedNode.uiSourceCode().canRename()) {
             return false;
         }
@@ -2031,7 +2031,7 @@ export class NavigatorUISourceCodeTreeNode extends NavigatorTreeNode {
         }
     }
     rename(callback) {
-        if (this.isDisposed()) {
+        if (this.isDisposed() || this.isEditing) {
             return;
         }
         this.#renameCallback = callback;

@@ -463,13 +463,40 @@ var FilteredListWidget = class extends FilteredListWidgetBase {
       this.dialog.hide();
     }
   }
+  /**
+   * Builds the comma-separated announcement string read by screen readers
+   * when navigating list items. Walks down to leaf elements (treating
+   * `<devtools-highlight>` as a single leaf so unhighlighted sibling text
+   * around `<span class="highlight">` matches is preserved), skips `<style>`,
+   * and maps `.new-badge` elements to the localized "New feature" label.
+   */
   textForSelectedItem() {
     const selectedElement = this.list.elementAtIndex(this.list.selectedIndex());
     if (!selectedElement) {
       return "";
     }
-    const children = selectedElement.querySelectorAll("*");
-    return Array.from(children).filter((e) => !e.children.length && e.localName !== "style").map((e) => e.classList.contains("new-badge") ? i18nString(UIStrings.newFeature) : e.textContent).filter((text) => text?.trim()).join(", ");
+    const parts = [];
+    const collect = (element) => {
+      if (element.localName === "style") {
+        return;
+      }
+      if (element.classList.contains("new-badge")) {
+        parts.push(i18nString(UIStrings.newFeature));
+        return;
+      }
+      if (!element.children.length || element.localName === "devtools-highlight") {
+        const text = element.textContent?.trim();
+        if (text) {
+          parts.push(text);
+        }
+        return;
+      }
+      for (const child of element.children) {
+        collect(child);
+      }
+    };
+    collect(selectedElement);
+    return parts.join(", ");
   }
   onMouseMove(event) {
     const item2 = this.list.itemForNode(event.target);

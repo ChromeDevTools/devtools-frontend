@@ -86,6 +86,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
     #availableSize;
     #preferredSize;
     #initialized;
+    #pendingResetPageScaleFactor = false;
     #autoFitScaleOnInitialize;
     #appliedDeviceSize;
     #appliedDeviceScaleFactor;
@@ -117,8 +118,8 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         this.#targetManager = targetManager;
         this.#settings = settings;
         this.#multitargetNetworkManager = multitargetNetworkManager;
-        this.#screenRect = new Rect(0, 0, 1, 1);
-        this.#visiblePageRect = new Rect(0, 0, 1, 1);
+        this.#screenRect = new Rect(0, 0, 0, 0);
+        this.#visiblePageRect = new Rect(0, 0, 0, 0);
         this.#availableSize = new Platform.Size(1, 1);
         this.#preferredSize = new Platform.Size(1, 1);
         this.#initialized = false;
@@ -623,8 +624,11 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         }
     }
     #calculateAndEmulate(resetPageScaleFactor) {
+        if (resetPageScaleFactor) {
+            this.#pendingResetPageScaleFactor = true;
+        }
         if (!this.#emulationModel) {
-            this.#onModelAvailable = this.#calculateAndEmulate.bind(this, resetPageScaleFactor);
+            this.#onModelAvailable = this.#calculateAndEmulate.bind(this, false);
         }
         const mobile = this.isMobile();
         const overlayModel = this.#emulationModel ? this.#emulationModel.overlayModel() : null;
@@ -640,14 +644,14 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
             else {
                 this.#appliedUserAgentType = this.#device.touch() ? "Desktop (touch)" /* UA.DESKTOP_TOUCH */ : "Desktop" /* UA.DESKTOP */;
             }
-            this.#applyDeviceMetrics(new Platform.Size(orientation.width, orientation.height), this.#scaleSetting.get(), this.#device.deviceScaleFactor, mobile, this.#getScreenOrientationType(), resetPageScaleFactor);
+            this.#applyDeviceMetrics(new Platform.Size(orientation.width, orientation.height), this.#scaleSetting.get(), this.#device.deviceScaleFactor, mobile, this.#getScreenOrientationType());
             this.#applyUserAgent(this.#device.userAgent, this.#device.userAgentMetadata);
             this.#applyTouch(this.#device.touch(), mobile);
         }
         else if (this.#type === Type.None) {
             this.#fitScale = this.#calculateFitScale(this.#availableSize.width, this.#availableSize.height);
             this.#appliedUserAgentType = "Desktop" /* UA.DESKTOP */;
-            this.#applyDeviceMetrics(this.#availableSize, 1, 0, mobile, null, resetPageScaleFactor);
+            this.#applyDeviceMetrics(this.#availableSize, 1, 0, mobile, null);
             this.#applyUserAgent('', null);
             this.#applyTouch(false, false);
         }
@@ -663,7 +667,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
             const defaultDeviceScaleFactor = mobile ? defaultMobileScaleFactor : 0;
             this.#fitScale = this.#calculateFitScale(this.#widthSetting.get(), this.#heightSetting.get());
             this.#appliedUserAgentType = this.#uaSetting.get();
-            this.#applyDeviceMetrics(new Platform.Size(screenWidth, screenHeight), this.#scaleSetting.get(), this.#deviceScaleFactorSetting.get() || defaultDeviceScaleFactor, mobile, screenHeight >= screenWidth ? "portraitPrimary" /* Protocol.Emulation.ScreenOrientationType.PortraitPrimary */ : "landscapePrimary" /* Protocol.Emulation.ScreenOrientationType.LandscapePrimary */, resetPageScaleFactor);
+            this.#applyDeviceMetrics(new Platform.Size(screenWidth, screenHeight), this.#scaleSetting.get(), this.#deviceScaleFactorSetting.get() || defaultDeviceScaleFactor, mobile, screenHeight >= screenWidth ? "portraitPrimary" /* Protocol.Emulation.ScreenOrientationType.PortraitPrimary */ : "landscapePrimary" /* Protocol.Emulation.ScreenOrientationType.LandscapePrimary */);
             this.#applyUserAgent(mobile ? _a.defaultMobileUserAgent() : '', mobile ? _a.defaultMobileUserAgentMetadata() : null);
             this.#applyTouch(this.#uaSetting.get() === "Desktop (touch)" /* UA.DESKTOP_TOUCH */ || this.#uaSetting.get() === "Mobile" /* UA.MOBILE */, this.#uaSetting.get() === "Mobile" /* UA.MOBILE */);
         }
@@ -690,7 +694,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         // setUserAgentOverride calls that provide metadata without a UA string.
         this.#multitargetNetworkManager.setUserAgentOverride(userAgent, userAgent ? userAgentMetadata : null);
     }
-    #applyDeviceMetrics(screenSize, scale, deviceScaleFactor, mobile, screenOrientation, resetPageScaleFactor) {
+    #applyDeviceMetrics(screenSize, scale, deviceScaleFactor, mobile, screenOrientation) {
         screenSize.width = Math.max(1, Math.floor(screenSize.width));
         screenSize.height = Math.max(1, Math.floor(screenSize.height));
         let pageWidth = screenSize.width;
@@ -700,8 +704,15 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         const screenOrientationAngle = screenOrientation === "landscapePrimary" /* Protocol.Emulation.ScreenOrientationType.LandscapePrimary */ ? 90 : 0;
         this.#appliedDeviceSize = screenSize;
         this.#appliedDeviceScaleFactor = deviceScaleFactor || Platform.HostRuntime.HOST_RUNTIME.getDevicePixelRatio();
-        this.#screenRect = new Rect(Math.max(0, (this.#availableSize.width - screenSize.width * scale) / 2), 0, screenSize.width * scale, screenSize.height * scale);
-        this.#visiblePageRect = new Rect(positionX * scale, positionY * scale, Math.min(pageWidth * scale, this.#availableSize.width - this.#screenRect.left - positionX * scale), Math.min(pageHeight * scale, this.#availableSize.height - this.#screenRect.top - positionY * scale));
+        if (this.#initialized) {
+            this.#screenRect = new Rect(Math.max(0, (this.#availableSize.width - screenSize.width * scale) / 2), 0, screenSize.width * scale, screenSize.height * scale);
+            this.#visiblePageRect =
+                new Rect(positionX * scale, positionY * scale, Math.min(pageWidth * scale, this.#availableSize.width - this.#screenRect.left - positionX * scale), Math.min(pageHeight * scale, this.#availableSize.height - this.#screenRect.top - positionY * scale));
+        }
+        else {
+            this.#screenRect = new Rect(0, 0, 0, 0);
+            this.#visiblePageRect = new Rect(0, 0, 0, 0);
+        }
         this.#scale = scale;
         const displayFeature = this.#getDisplayFeature();
         if (!displayFeature) {
@@ -722,7 +733,10 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         if (!this.#emulationModel) {
             return;
         }
-        if (resetPageScaleFactor) {
+        if (this.#pendingResetPageScaleFactor) {
+            if (this.#initialized) {
+                this.#pendingResetPageScaleFactor = false;
+            }
             void this.#emulationModel.resetPageScaleFactor();
         }
         if (pageWidth || pageHeight || mobile || deviceScaleFactor || scale !== 1 || screenOrientation || displayFeature) {

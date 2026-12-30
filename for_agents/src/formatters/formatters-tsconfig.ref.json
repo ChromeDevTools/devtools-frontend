@@ -17,6 +17,7 @@
     "../../../../../../for_agents/src/formatters/ConsoleFormatter.ts",
     "../../../../../../for_agents/src/formatters/IssueFormatter.ts",
     "../../../../../../for_agents/src/formatters/LogpointFormatter.ts",
+    "../../../../../../for_agents/src/formatters/MemoryMetricsFormatter.ts",
     "../../../../../../for_agents/src/formatters/NetworkFormatter.ts",
     "../../../../../../for_agents/src/formatters/NetworkOverridesFormatter.ts",
     "../../../../../../for_agents/src/formatters/RemoteObjectFormatter.ts",

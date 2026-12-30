@@ -1184,6 +1184,8 @@ var Log;
   let LogEntryCategory;
   ((LogEntryCategory2) => {
     LogEntryCategory2["Cors"] = "cors";
+    LogEntryCategory2["Fetch4xx"] = "fetch-4xx";
+    LogEntryCategory2["Xhr4xx"] = "xhr-4xx";
   })(LogEntryCategory = Log2.LogEntryCategory || (Log2.LogEntryCategory = {}));
   let ViolationSettingName;
   ((ViolationSettingName2) => {
@@ -1848,7 +1850,7 @@ var Page;
     PermissionsPolicyFeature2["SubApps"] = "sub-apps";
     PermissionsPolicyFeature2["Summarizer"] = "summarizer";
     PermissionsPolicyFeature2["SyncXhr"] = "sync-xhr";
-    PermissionsPolicyFeature2["Tools"] = "tools";
+    PermissionsPolicyFeature2["ToolComposition"] = "tool-composition";
     PermissionsPolicyFeature2["Translator"] = "translator";
     PermissionsPolicyFeature2["UnboundedElement"] = "unbounded-element";
     PermissionsPolicyFeature2["Unload"] = "unload";
@@ -2150,6 +2152,11 @@ var Page;
     StartScreenRecordingRequestCaptureArea2["Target"] = "target";
     StartScreenRecordingRequestCaptureArea2["BrowserWindow"] = "browserWindow";
   })(StartScreenRecordingRequestCaptureArea = Page2.StartScreenRecordingRequestCaptureArea || (Page2.StartScreenRecordingRequestCaptureArea = {}));
+  let StartScreenRecordingRequestFormat;
+  ((StartScreenRecordingRequestFormat2) => {
+    StartScreenRecordingRequestFormat2["Mp4"] = "mp4";
+    StartScreenRecordingRequestFormat2["Webm"] = "webm";
+  })(StartScreenRecordingRequestFormat = Page2.StartScreenRecordingRequestFormat || (Page2.StartScreenRecordingRequestFormat = {}));
   let SetWebLifecycleStateRequestState;
   ((SetWebLifecycleStateRequestState2) => {
     SetWebLifecycleStateRequestState2["Frozen"] = "frozen";
@@ -21233,10 +21240,8 @@ var NodeCascade = class {
   node() {
     return this.#node;
   }
-  computeActiveProperties() {
-    this.propertiesState.clear();
-    this.propertiesOverriddenByAnimation.clear();
-    this.activeProperties.clear();
+  *#activeCascadeProperties(includeNonInherited, onInactive) {
+    const metadata = cssMetadata();
     for (let i = this.styles.length - 1; i >= 0; i--) {
       const style = this.styles[i];
       const rule = style.parentRule;
@@ -21247,8 +21252,7 @@ var NodeCascade = class {
         continue;
       }
       for (const property of style.allProperties()) {
-        const metadata = cssMetadata();
-        if (this.#isInherited) {
+        if (!includeNonInherited && this.#isInherited) {
           if (this.isHighlightPseudoCascade) {
             if (property.name.startsWith("--")) {
               continue;
@@ -21261,22 +21265,54 @@ var NodeCascade = class {
           continue;
         }
         if (!property.activeInStyle()) {
+          onInactive?.(property);
+          continue;
+        }
+        yield property;
+      }
+    }
+  }
+  resolveProperty(name) {
+    const metadata = cssMetadata();
+    const canonicalName = metadata.canonicalPropertyName(name);
+    const activeProperty = this.activeProperties.get(canonicalName);
+    if (activeProperty || !this.#isInherited || this.isHighlightPseudoCascade || metadata.isPropertyInherited(name) && (this.#matchedStyles.getRegisteredProperty(name)?.inherits() ?? true)) {
+      return activeProperty ?? null;
+    }
+    let winner = null;
+    for (const property of this.#activeCascadeProperties(true)) {
+      if (metadata.canonicalPropertyName(property.name) === canonicalName && (!winner || !this.#shouldOverload(winner, property))) {
+        winner = property;
+      }
+      for (const longhand of property.getLonghandProperties()) {
+        if (metadata.isCSSPropertyName(longhand.name) && metadata.canonicalPropertyName(longhand.name) === canonicalName && (!winner || !this.#shouldOverload(winner, longhand))) {
+          winner = longhand;
+        }
+      }
+    }
+    return winner;
+  }
+  computeActiveProperties() {
+    this.propertiesState.clear();
+    this.propertiesOverriddenByAnimation.clear();
+    this.activeProperties.clear();
+    const metadata = cssMetadata();
+    for (const property of this.#activeCascadeProperties(
+      false,
+      (property2) => this.propertiesState.set(property2, "Overloaded" /* OVERLOADED */)
+    )) {
+      if (this.#isInherited) {
+        const registration = this.#matchedStyles.getRegisteredProperty(property.name);
+        if (registration && !registration.inherits()) {
           this.propertiesState.set(property, "Overloaded" /* OVERLOADED */);
           continue;
         }
-        if (this.#isInherited) {
-          const registration = this.#matchedStyles.getRegisteredProperty(property.name);
-          if (registration && !registration.inherits()) {
-            this.propertiesState.set(property, "Overloaded" /* OVERLOADED */);
-            continue;
-          }
-        }
-        const canonicalName = metadata.canonicalPropertyName(property.name);
-        this.#updatePropertyState(property, canonicalName);
-        for (const longhand of property.getLonghandProperties()) {
-          if (metadata.isCSSPropertyName(longhand.name)) {
-            this.#updatePropertyState(longhand, longhand.name);
-          }
+      }
+      const canonicalName = metadata.canonicalPropertyName(property.name);
+      this.#updatePropertyState(property, canonicalName);
+      for (const longhand of property.getLonghandProperties()) {
+        if (metadata.isCSSPropertyName(longhand.name)) {
+          this.#updatePropertyState(longhand, longhand.name);
         }
       }
     }
@@ -21478,42 +21514,53 @@ var DOMInheritanceCascade = class {
     }
     return null;
   }
+  #isInheritedProperty(name) {
+    return cssMetadata().isPropertyInherited(name) && (this.#findCustomPropertyRegistration(name)?.inherits() ?? true);
+  }
   resolveProperty(name, ownerStyle) {
     const cascade = this.#styleToNodeCascade.get(ownerStyle);
     if (!cascade) {
       return null;
     }
-    for (const style of cascade.styles) {
-      const candidate = style.allProperties().findLast((candidate2) => candidate2.name === name);
-      if (candidate) {
-        return candidate;
-      }
-    }
-    return this.#findPropertyInParentCascadeIfInherited({ name, ownerStyle });
+    return this.#resolvePropertyFromCascade(name, cascade);
   }
-  #findPropertyInParentCascade(property) {
-    const nodeCascade = this.#styleToNodeCascade.get(property.ownerStyle);
-    if (!nodeCascade) {
-      return null;
+  #resolvePropertyFromCascade(name, cascade) {
+    this.#ensureInitialized();
+    const activeProperty = cascade.resolveProperty(name);
+    if (activeProperty) {
+      return activeProperty;
     }
+    return this.#findPropertyInParentCascadeIfInherited(name, cascade);
+  }
+  #findPropertyInParentCascade(name, nodeCascade) {
+    this.#ensureInitialized();
+    const isInherited = this.#isInheritedProperty(name);
+    const canonicalName = cssMetadata().canonicalPropertyName(name);
     for (const cascade of forEach(this.#nodeCascades, nodeCascade)) {
-      for (const style of cascade.styles) {
-        const inheritedProperty = style.allProperties().findLast((inheritedProperty2) => inheritedProperty2.name === property.name);
-        if (inheritedProperty) {
-          return inheritedProperty;
-        }
+      if (cascade.isHighlightPseudoCascade && name.startsWith("--")) {
+        continue;
+      }
+      if (!cascade.isHighlightPseudoCascade && !isInherited) {
+        return cascade.resolveProperty(name);
+      }
+      const inheritedProperty = cascade.activeProperties.get(canonicalName);
+      if (inheritedProperty) {
+        return inheritedProperty;
       }
     }
-    if (this.#fallbackCascade && (!nodeCascade.isHighlightPseudoCascade || property.name.startsWith("--"))) {
-      return this.#fallbackCascade.resolveProperty(property.name, property.ownerStyle);
+    if (this.#fallbackCascade && (!nodeCascade.isHighlightPseudoCascade || name.startsWith("--"))) {
+      const fallbackCascade = this.#fallbackCascade.nodeToNodeCascade(nodeCascade.node());
+      if (fallbackCascade) {
+        return this.#fallbackCascade.#resolvePropertyFromCascade(name, fallbackCascade);
+      }
     }
     return null;
   }
-  #findPropertyInParentCascadeIfInherited(property) {
-    if (!cssMetadata().isPropertyInherited(property.name) || !(this.#findCustomPropertyRegistration(property.name)?.inherits() ?? true)) {
+  #findPropertyInParentCascadeIfInherited(name, nodeCascade) {
+    if (!this.#isInheritedProperty(name) && !nodeCascade.isHighlightPseudoCascade) {
       return null;
     }
-    return this.#findPropertyInParentCascade(property);
+    return this.#findPropertyInParentCascade(name, nodeCascade);
   }
   #findCustomPropertyRegistration(property) {
     const registration = this.#registeredProperties.find((registration2) => registration2.propertyName() === property);
@@ -21535,8 +21582,10 @@ var DOMInheritanceCascade = class {
     switch (keyword) {
       case "initial" /* INITIAL */:
         return this.#findCustomPropertyRegistration(property.name);
-      case "inherit" /* INHERIT */:
-        return this.#findPropertyInParentCascade(property) ?? this.#findCustomPropertyRegistration(property.name);
+      case "inherit" /* INHERIT */: {
+        const nodeCascade = this.#styleToNodeCascade.get(property.ownerStyle);
+        return (nodeCascade ? this.#findPropertyInParentCascade(property.name, nodeCascade) : null) ?? this.#findCustomPropertyRegistration(property.name);
+      }
       case "revert" /* REVERT */:
         return this.#findPropertyInPreviousStyle(
           property,
@@ -21546,8 +21595,10 @@ var DOMInheritanceCascade = class {
         return this.#findPropertyInPreviousStyle(property, isPreviousLayer) ?? this.resolveGlobalKeyword(property, "revert" /* REVERT */);
       case "revert-rule" /* REVERT_RULE */:
         return this.#findPropertyInPreviousStyle(property, () => true) ?? this.resolveGlobalKeyword(property, "unset" /* UNSET */);
-      case "unset" /* UNSET */:
-        return this.#findPropertyInParentCascadeIfInherited(property) ?? this.#findCustomPropertyRegistration(property.name);
+      case "unset" /* UNSET */: {
+        const nodeCascade = this.#styleToNodeCascade.get(property.ownerStyle);
+        return (nodeCascade ? this.#findPropertyInParentCascadeIfInherited(property.name, nodeCascade) : null) ?? this.#findCustomPropertyRegistration(property.name);
+      }
     }
   }
   nodeToNodeCascade(node) {

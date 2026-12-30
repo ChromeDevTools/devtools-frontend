@@ -1943,6 +1943,8 @@ var Log;
   let LogEntryCategory;
   ((LogEntryCategory2) => {
     LogEntryCategory2["Cors"] = "cors";
+    LogEntryCategory2["Fetch4xx"] = "fetch-4xx";
+    LogEntryCategory2["Xhr4xx"] = "xhr-4xx";
   })(LogEntryCategory = Log2.LogEntryCategory || (Log2.LogEntryCategory = {}));
   let ViolationSettingName;
   ((ViolationSettingName2) => {
@@ -2607,7 +2609,7 @@ var Page;
     PermissionsPolicyFeature2["SubApps"] = "sub-apps";
     PermissionsPolicyFeature2["Summarizer"] = "summarizer";
     PermissionsPolicyFeature2["SyncXhr"] = "sync-xhr";
-    PermissionsPolicyFeature2["Tools"] = "tools";
+    PermissionsPolicyFeature2["ToolComposition"] = "tool-composition";
     PermissionsPolicyFeature2["Translator"] = "translator";
     PermissionsPolicyFeature2["UnboundedElement"] = "unbounded-element";
     PermissionsPolicyFeature2["Unload"] = "unload";
@@ -2909,6 +2911,11 @@ var Page;
     StartScreenRecordingRequestCaptureArea2["Target"] = "target";
     StartScreenRecordingRequestCaptureArea2["BrowserWindow"] = "browserWindow";
   })(StartScreenRecordingRequestCaptureArea = Page2.StartScreenRecordingRequestCaptureArea || (Page2.StartScreenRecordingRequestCaptureArea = {}));
+  let StartScreenRecordingRequestFormat;
+  ((StartScreenRecordingRequestFormat2) => {
+    StartScreenRecordingRequestFormat2["Mp4"] = "mp4";
+    StartScreenRecordingRequestFormat2["Webm"] = "webm";
+  })(StartScreenRecordingRequestFormat = Page2.StartScreenRecordingRequestFormat || (Page2.StartScreenRecordingRequestFormat = {}));
   let SetWebLifecycleStateRequestState;
   ((SetWebLifecycleStateRequestState2) => {
     SetWebLifecycleStateRequestState2["Frozen"] = "frozen";
@@ -6234,6 +6241,7 @@ var PerformanceTraceFormatter = class _PerformanceTraceFormatter {
   #insightSet;
   #eventsSerializer;
   #formattedFunctionCodes = /* @__PURE__ */ new Set();
+  #emittedCompressedNetworkRequests = false;
   #deviceScope;
   resolveFunctionCode;
   #cruxManager;
@@ -6573,6 +6581,75 @@ var PerformanceTraceFormatter = class _PerformanceTraceFormatter {
       }
     });
   }
+  #formatTopCallFrames(tree, limit = 3) {
+    const labels = [];
+    const seen = /* @__PURE__ */ new Set();
+    for (const frame of tree.topCallFramesBySelfTime(limit)) {
+      const fn = frame.functionName;
+      const url = frame.url;
+      if (!fn && !url) {
+        continue;
+      }
+      const label = fn && url ? `${fn} (${url})` : url || fn;
+      if (!seen.has(label)) {
+        seen.add(label);
+        labels.push(label);
+      }
+    }
+    return labels.join(", ");
+  }
+  #formatTaskLine(tree) {
+    const time = millis(Trace4.Helpers.Timing.microToMilli(tree.rootNode.totalTime));
+    const attribution = this.#formatTopCallFrames(tree, 3);
+    const attributionSuffix = attribution ? `, top scripts: ${attribution}` : "";
+    return `- total time: ${time}, event: ${this.serializeEvent(tree.rootNode.event)}${attributionSuffix}`;
+  }
+  /**
+   * Formats top main-thread long tasks within `bounds` with script attribution.
+   */
+  formatLongTasks(bounds, options) {
+    const limit = options?.limit ?? 5;
+    const minDurationMicros = options?.minDurationMicros ?? 5e4;
+    const longestTaskTrees = AIQueries.longestTasks(options?.navigationId, bounds, this.#parsedTrace, limit);
+    if (!longestTaskTrees?.length) {
+      return "";
+    }
+    const longTasks = longestTaskTrees.filter((tree) => tree.rootNode.totalTime >= minDurationMicros);
+    if (longTasks.length === 0) {
+      return "";
+    }
+    return longTasks.map((tree) => this.#formatTaskLine(tree)).join("\n");
+  }
+  /**
+   * Formats top main-thread long tasks across all insight-set main threads in
+   * the trace (falling back to full trace bounds when no insight sets exist).
+   */
+  formatTraceLongTasks(options) {
+    const limit = options?.limit ?? 5;
+    const minDurationMicros = options?.minDurationMicros ?? 5e4;
+    const treesByEvent = /* @__PURE__ */ new Map();
+    const insightSets = this.#parsedTrace.insights?.values();
+    let queriedInsightSet = false;
+    if (insightSets) {
+      for (const insightSet of insightSets) {
+        queriedInsightSet = true;
+        const navigationId = Trace4.Helpers.Trace.navigationIDForEvent(insightSet.navigation);
+        const trees = AIQueries.longestTasks(navigationId, insightSet.bounds, this.#parsedTrace, limit);
+        for (const tree of trees ?? []) {
+          if (tree.rootNode.totalTime >= minDurationMicros) {
+            treesByEvent.set(tree.rootNode.event, tree);
+          }
+        }
+      }
+    }
+    if (!queriedInsightSet) {
+      return this.formatLongTasks(this.#parsedTrace.data.Meta.traceBounds, { limit, minDurationMicros });
+    }
+    if (treesByEvent.size === 0) {
+      return "";
+    }
+    return [...treesByEvent.values()].sort((a, b) => b.rootNode.totalTime - a.rootNode.totalTime).slice(0, limit).map((tree) => this.#formatTaskLine(tree)).join("\n");
+  }
   formatLongestTasks() {
     const parsedTrace = this.#parsedTrace;
     return this.#formatFactByInsightSet({
@@ -6787,6 +6864,9 @@ IMPORTANT: Never show eventKey to the user.
     result += await this.#serializeRelevantFunctions(relevantCallFrames);
     return result;
   }
+  get emittedCompressedNetworkRequests() {
+    return this.#emittedCompressedNetworkRequests;
+  }
   formatNetworkRequests(requests, options) {
     if (requests.length === 0) {
       return "";
@@ -6800,6 +6880,7 @@ IMPORTANT: Never show eventKey to the user.
     if (verbose) {
       return requests.map((request) => this.#networkRequestVerbosely(request, options)).join("\n");
     }
+    this.#emittedCompressedNetworkRequests = true;
     return this.#networkRequestsArrayCompressed(requests);
   }
   #getOrAssignUrlIndex(urlIdToIndex, url) {
@@ -7326,6 +7407,9 @@ var PerformanceInsightFormatter = class {
   insightIsSupported() {
     return this.#description().length > 0;
   }
+  get emittedCompressedNetworkRequests() {
+    return this.#traceFormatter.emittedCompressedNetworkRequests;
+  }
   getSuggestions() {
     switch (this.#insight.insightKey) {
       case "CLSCulprits":
@@ -7728,7 +7812,7 @@ ${imageDetails}`;
    * @param insight The LCP Breakdown Model to query.
    * @returns a string formatted for sending to Ask AI.
    */
-  formatLcpBreakdownInsight(insight) {
+  formatLcpBreakdownInsight(insight, options) {
     const { subparts, lcpMs } = insight;
     if (!lcpMs || !subparts) {
       return "";
@@ -7739,11 +7823,22 @@ ${imageDetails}`;
       const percentage = (subpartMilli / lcpMs * 100).toFixed(1);
       subpartBulletPoints.push({ name: subpart.label, value: this.#formatMilli(subpartMilli), percentage });
     });
+    let longTasksSection = "";
+    if (options?.includeRenderDelayLongTasks) {
+      const navigationId = Trace5.Helpers.Trace.navigationIDForEvent(insight.navigation);
+      const renderDelayLongTasks = this.#traceFormatter.formatLongTasks(subparts.renderDelay, { navigationId });
+      if (renderDelayLongTasks) {
+        longTasksSection = `
+
+Top main-thread long tasks (>= 50 ms) during LCP render delay:
+${renderDelayLongTasks}`;
+      }
+    }
     return `${this.#lcpMetricSharedContext()}
 
 We can break this time down into the ${subpartBulletPoints.length} subparts that combine to make the LCP time:
 
-${subpartBulletPoints.map((subpart) => `- ${subpart.name}: ${subpart.value} (${subpart.percentage}% of total LCP time)`).join("\n")}`;
+${subpartBulletPoints.map((subpart) => `- ${subpart.name}: ${subpart.value} (${subpart.percentage}% of total LCP time)`).join("\n")}${longTasksSection}`;
   }
   /**
    * Create an AI prompt string out of the LCP Brekdown Insight model to use with Ask AI.
@@ -8025,8 +8120,8 @@ The viewport meta tag is missing.`;
    * Pass `{headingLevel: X}` to determine what heading level to use for the
    * titles in the markdown output. The default is 2 (##).
    */
-  formatInsight(opts = { headingLevel: 2 }) {
-    const header = "#".repeat(opts.headingLevel);
+  formatInsight(opts = {}) {
+    const header = "#".repeat(opts.headingLevel ?? 2);
     const { title } = this.#insight;
     return `${header} Insight Title: ${title}
 
@@ -8034,14 +8129,14 @@ ${header} Insight Summary:
 ${this.#description()}
 
 ${header} Detailed analysis:
-${this.#details()}
+${this.#details(opts)}
 
 ${header} Estimated savings: ${this.estimatedSavings() || "none"}
 
 ${header} External resources:
 ${this.#links()}`;
   }
-  #details() {
+  #details(opts) {
     if (Trace5.Insights.Models.Cache.isCacheInsight(this.#insight)) {
       return this.formatCacheInsight(this.#insight);
     }
@@ -8070,7 +8165,7 @@ ${this.#links()}`;
       return this.formatInpBreakdownInsight(this.#insight);
     }
     if (Trace5.Insights.Models.LCPBreakdown.isLCPBreakdownInsight(this.#insight)) {
-      return this.formatLcpBreakdownInsight(this.#insight);
+      return this.formatLcpBreakdownInsight(this.#insight, opts);
     }
     if (Trace5.Insights.Models.LCPDiscovery.isLCPDiscoveryInsight(this.#insight)) {
       return this.formatLcpDiscoveryInsight(this.#insight);

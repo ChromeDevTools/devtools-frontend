@@ -14,6 +14,7 @@
   },
   "files": [
     "../../../../../../front_end/panels/layer_viewer/LayerTreeOutline.test.ts",
+    "../../../../../../front_end/panels/layer_viewer/Layers3DView.test.ts",
     "../../../../../../front_end/panels/layer_viewer/layer_viewer.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
@@ -26,6 +27,9 @@
     },
     {
       "path": "../../core/common/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../../core/i18n/bundle-tsconfig.ref.json"
     },
     {
       "path": "../../core/sdk/bundle-tsconfig.ref.json"

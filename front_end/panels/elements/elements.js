@@ -1124,6 +1124,8 @@ var Log;
   let LogEntryCategory;
   ((LogEntryCategory2) => {
     LogEntryCategory2["Cors"] = "cors";
+    LogEntryCategory2["Fetch4xx"] = "fetch-4xx";
+    LogEntryCategory2["Xhr4xx"] = "xhr-4xx";
   })(LogEntryCategory = Log2.LogEntryCategory || (Log2.LogEntryCategory = {}));
   let ViolationSettingName;
   ((ViolationSettingName2) => {
@@ -1788,7 +1790,7 @@ var Page;
     PermissionsPolicyFeature2["SubApps"] = "sub-apps";
     PermissionsPolicyFeature2["Summarizer"] = "summarizer";
     PermissionsPolicyFeature2["SyncXhr"] = "sync-xhr";
-    PermissionsPolicyFeature2["Tools"] = "tools";
+    PermissionsPolicyFeature2["ToolComposition"] = "tool-composition";
     PermissionsPolicyFeature2["Translator"] = "translator";
     PermissionsPolicyFeature2["UnboundedElement"] = "unbounded-element";
     PermissionsPolicyFeature2["Unload"] = "unload";
@@ -2090,6 +2092,11 @@ var Page;
     StartScreenRecordingRequestCaptureArea2["Target"] = "target";
     StartScreenRecordingRequestCaptureArea2["BrowserWindow"] = "browserWindow";
   })(StartScreenRecordingRequestCaptureArea = Page2.StartScreenRecordingRequestCaptureArea || (Page2.StartScreenRecordingRequestCaptureArea = {}));
+  let StartScreenRecordingRequestFormat;
+  ((StartScreenRecordingRequestFormat2) => {
+    StartScreenRecordingRequestFormat2["Mp4"] = "mp4";
+    StartScreenRecordingRequestFormat2["Webm"] = "webm";
+  })(StartScreenRecordingRequestFormat = Page2.StartScreenRecordingRequestFormat || (Page2.StartScreenRecordingRequestFormat = {}));
   let SetWebLifecycleStateRequestState;
   ((SetWebLifecycleStateRequestState2) => {
     SetWebLifecycleStateRequestState2["Frozen"] = "frozen";
@@ -26720,7 +26727,7 @@ var ElementsPanel = class _ElementsPanel extends UI25.Panel.Panel {
     this.splitWidget.show(this.element);
     this.#searchableView = new UI25.SearchableView.SearchableView(this, null);
     this.#searchableView.setMinimalSearchQuerySize(0);
-    this.#searchableView.setMinimumSize(25, 28);
+    this.#searchableView.setMinimumSize(100, 28);
     this.#searchableView.setPlaceholder(i18nString19(UIStrings20.findByStringSelectorOrXpath));
     const stackElement = this.#searchableView.element;
     this.mainContainer = document.createElement("div");
@@ -26743,6 +26750,7 @@ var ElementsPanel = class _ElementsPanel extends UI25.Panel.Panel {
     domWordWrapSetting.addChangeListener(this.domWordWrapSettingChanged.bind(this));
     crumbsContainer.id = "elements-crumbs";
     this.accessibilityTreeView = new AccessibilityTreeView();
+    this.accessibilityTreeView.setMinimumSize(100, 28);
     this.breadcrumbs = new ElementsComponents8.ElementsBreadcrumbs.ElementsBreadcrumbs();
     this.breadcrumbs.element.addEventListener("breadcrumbsnodeselected", (event) => {
       this.crumbNodeSelected(event);

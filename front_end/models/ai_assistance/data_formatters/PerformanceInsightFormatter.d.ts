@@ -6,6 +6,7 @@ export declare class PerformanceInsightFormatter {
     #private;
     constructor(focus: AgentFocus, insight: Trace.Insights.Types.InsightModel, deviceScope?: CrUXManager.DeviceScope | null);
     insightIsSupported(): boolean;
+    get emittedCompressedNetworkRequests(): boolean;
     getSuggestions(): ConversationSuggestions;
     /**
      * Create an AI prompt string out of the Cache Insight model to use with Ask AI.
@@ -78,7 +79,9 @@ export declare class PerformanceInsightFormatter {
      * @param insight The LCP Breakdown Model to query.
      * @returns a string formatted for sending to Ask AI.
      */
-    formatLcpBreakdownInsight(insight: Trace.Insights.Models.LCPBreakdown.LCPBreakdownInsightModel): string;
+    formatLcpBreakdownInsight(insight: Trace.Insights.Models.LCPBreakdown.LCPBreakdownInsightModel, options?: {
+        includeRenderDelayLongTasks?: boolean;
+    }): string;
     /**
      * Create an AI prompt string out of the LCP Brekdown Insight model to use with Ask AI.
      * @param insight The LCP Breakdown Model to query.
@@ -146,7 +149,8 @@ export declare class PerformanceInsightFormatter {
      * titles in the markdown output. The default is 2 (##).
      */
     formatInsight(opts?: {
-        headingLevel: number;
+        headingLevel?: number;
+        includeRenderDelayLongTasks?: boolean;
     }): string;
     estimatedSavings(): string;
 }

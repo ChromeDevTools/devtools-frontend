@@ -8488,7 +8488,13 @@ var NativeFunctions = [
   },
   {
     name: "registerTool",
-    signatures: [["tool", "?options"]]
+    signatures: [["tool", "?options"]],
+    receivers: ["ModelContext"]
+  },
+  {
+    name: "registerTool",
+    signatures: [["tool"]],
+    receivers: ["ToolManager"]
   },
   {
     name: "getTools",

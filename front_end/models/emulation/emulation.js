@@ -1137,6 +1137,8 @@ var Log;
   let LogEntryCategory;
   ((LogEntryCategory2) => {
     LogEntryCategory2["Cors"] = "cors";
+    LogEntryCategory2["Fetch4xx"] = "fetch-4xx";
+    LogEntryCategory2["Xhr4xx"] = "xhr-4xx";
   })(LogEntryCategory = Log2.LogEntryCategory || (Log2.LogEntryCategory = {}));
   let ViolationSettingName;
   ((ViolationSettingName2) => {
@@ -1801,7 +1803,7 @@ var Page;
     PermissionsPolicyFeature2["SubApps"] = "sub-apps";
     PermissionsPolicyFeature2["Summarizer"] = "summarizer";
     PermissionsPolicyFeature2["SyncXhr"] = "sync-xhr";
-    PermissionsPolicyFeature2["Tools"] = "tools";
+    PermissionsPolicyFeature2["ToolComposition"] = "tool-composition";
     PermissionsPolicyFeature2["Translator"] = "translator";
     PermissionsPolicyFeature2["UnboundedElement"] = "unbounded-element";
     PermissionsPolicyFeature2["Unload"] = "unload";
@@ -2103,6 +2105,11 @@ var Page;
     StartScreenRecordingRequestCaptureArea2["Target"] = "target";
     StartScreenRecordingRequestCaptureArea2["BrowserWindow"] = "browserWindow";
   })(StartScreenRecordingRequestCaptureArea = Page2.StartScreenRecordingRequestCaptureArea || (Page2.StartScreenRecordingRequestCaptureArea = {}));
+  let StartScreenRecordingRequestFormat;
+  ((StartScreenRecordingRequestFormat2) => {
+    StartScreenRecordingRequestFormat2["Mp4"] = "mp4";
+    StartScreenRecordingRequestFormat2["Webm"] = "webm";
+  })(StartScreenRecordingRequestFormat = Page2.StartScreenRecordingRequestFormat || (Page2.StartScreenRecordingRequestFormat = {}));
   let SetWebLifecycleStateRequestState;
   ((SetWebLifecycleStateRequestState2) => {
     SetWebLifecycleStateRequestState2["Frozen"] = "frozen";
@@ -4835,6 +4842,7 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
   #availableSize;
   #preferredSize;
   #initialized;
+  #pendingResetPageScaleFactor = false;
   #autoFitScaleOnInitialize;
   #appliedDeviceSize;
   #appliedDeviceScaleFactor;
@@ -4866,8 +4874,8 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
     this.#targetManager = targetManager;
     this.#settings = settings;
     this.#multitargetNetworkManager = multitargetNetworkManager;
-    this.#screenRect = new Rect(0, 0, 1, 1);
-    this.#visiblePageRect = new Rect(0, 0, 1, 1);
+    this.#screenRect = new Rect(0, 0, 0, 0);
+    this.#visiblePageRect = new Rect(0, 0, 0, 0);
     this.#availableSize = new Platform.Size(1, 1);
     this.#preferredSize = new Platform.Size(1, 1);
     this.#initialized = false;
@@ -5356,8 +5364,11 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
     }
   }
   #calculateAndEmulate(resetPageScaleFactor) {
+    if (resetPageScaleFactor) {
+      this.#pendingResetPageScaleFactor = true;
+    }
     if (!this.#emulationModel) {
-      this.#onModelAvailable = this.#calculateAndEmulate.bind(this, resetPageScaleFactor);
+      this.#onModelAvailable = this.#calculateAndEmulate.bind(this, false);
     }
     const mobile = this.isMobile();
     const overlayModel = this.#emulationModel ? this.#emulationModel.overlayModel() : null;
@@ -5377,15 +5388,14 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
         this.#scaleSetting.get(),
         this.#device.deviceScaleFactor,
         mobile,
-        this.#getScreenOrientationType(),
-        resetPageScaleFactor
+        this.#getScreenOrientationType()
       );
       this.#applyUserAgent(this.#device.userAgent, this.#device.userAgentMetadata);
       this.#applyTouch(this.#device.touch(), mobile);
     } else if (this.#type === "None" /* None */) {
       this.#fitScale = this.#calculateFitScale(this.#availableSize.width, this.#availableSize.height);
       this.#appliedUserAgentType = "Desktop" /* DESKTOP */;
-      this.#applyDeviceMetrics(this.#availableSize, 1, 0, mobile, null, resetPageScaleFactor);
+      this.#applyDeviceMetrics(this.#availableSize, 1, 0, mobile, null);
       this.#applyUserAgent("", null);
       this.#applyTouch(false, false);
     } else if (this.#type === "Responsive" /* Responsive */) {
@@ -5405,8 +5415,7 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
         this.#scaleSetting.get(),
         this.#deviceScaleFactorSetting.get() || defaultDeviceScaleFactor,
         mobile,
-        screenHeight >= screenWidth ? Emulation.ScreenOrientationType.PortraitPrimary : Emulation.ScreenOrientationType.LandscapePrimary,
-        resetPageScaleFactor
+        screenHeight >= screenWidth ? Emulation.ScreenOrientationType.PortraitPrimary : Emulation.ScreenOrientationType.LandscapePrimary
       );
       this.#applyUserAgent(
         mobile ? _DeviceModeModel.defaultMobileUserAgent() : "",
@@ -5437,7 +5446,7 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
   #applyUserAgent(userAgent, userAgentMetadata) {
     this.#multitargetNetworkManager.setUserAgentOverride(userAgent, userAgent ? userAgentMetadata : null);
   }
-  #applyDeviceMetrics(screenSize, scale, deviceScaleFactor, mobile, screenOrientation, resetPageScaleFactor) {
+  #applyDeviceMetrics(screenSize, scale, deviceScaleFactor, mobile, screenOrientation) {
     screenSize.width = Math.max(1, Math.floor(screenSize.width));
     screenSize.height = Math.max(1, Math.floor(screenSize.height));
     let pageWidth = screenSize.width;
@@ -5447,18 +5456,23 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
     const screenOrientationAngle = screenOrientation === Emulation.ScreenOrientationType.LandscapePrimary ? 90 : 0;
     this.#appliedDeviceSize = screenSize;
     this.#appliedDeviceScaleFactor = deviceScaleFactor || Platform.HostRuntime.HOST_RUNTIME.getDevicePixelRatio();
-    this.#screenRect = new Rect(
-      Math.max(0, (this.#availableSize.width - screenSize.width * scale) / 2),
-      0,
-      screenSize.width * scale,
-      screenSize.height * scale
-    );
-    this.#visiblePageRect = new Rect(
-      positionX * scale,
-      positionY * scale,
-      Math.min(pageWidth * scale, this.#availableSize.width - this.#screenRect.left - positionX * scale),
-      Math.min(pageHeight * scale, this.#availableSize.height - this.#screenRect.top - positionY * scale)
-    );
+    if (this.#initialized) {
+      this.#screenRect = new Rect(
+        Math.max(0, (this.#availableSize.width - screenSize.width * scale) / 2),
+        0,
+        screenSize.width * scale,
+        screenSize.height * scale
+      );
+      this.#visiblePageRect = new Rect(
+        positionX * scale,
+        positionY * scale,
+        Math.min(pageWidth * scale, this.#availableSize.width - this.#screenRect.left - positionX * scale),
+        Math.min(pageHeight * scale, this.#availableSize.height - this.#screenRect.top - positionY * scale)
+      );
+    } else {
+      this.#screenRect = new Rect(0, 0, 0, 0);
+      this.#visiblePageRect = new Rect(0, 0, 0, 0);
+    }
     this.#scale = scale;
     const displayFeature = this.#getDisplayFeature();
     if (!displayFeature) {
@@ -5474,7 +5488,10 @@ var DeviceModeModel = class _DeviceModeModel extends Common2.ObjectWrapper.Objec
     if (!this.#emulationModel) {
       return;
     }
-    if (resetPageScaleFactor) {
+    if (this.#pendingResetPageScaleFactor) {
+      if (this.#initialized) {
+        this.#pendingResetPageScaleFactor = false;
+      }
       void this.#emulationModel.resetPageScaleFactor();
     }
     if (pageWidth || pageHeight || mobile || deviceScaleFactor || scale !== 1 || screenOrientation || displayFeature) {

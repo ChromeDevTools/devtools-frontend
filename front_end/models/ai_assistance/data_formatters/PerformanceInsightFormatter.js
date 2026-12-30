@@ -101,6 +101,9 @@ export class PerformanceInsightFormatter {
     insightIsSupported() {
         return this.#description().length > 0;
     }
+    get emittedCompressedNetworkRequests() {
+        return this.#traceFormatter.emittedCompressedNetworkRequests;
+    }
     getSuggestions() {
         switch (this.#insight.insightKey) {
             case 'CLSCulprits':
@@ -496,7 +499,7 @@ The following images could be optimized:\n\n${imageDetails}`;
      * @param insight The LCP Breakdown Model to query.
      * @returns a string formatted for sending to Ask AI.
      */
-    formatLcpBreakdownInsight(insight) {
+    formatLcpBreakdownInsight(insight, options) {
         const { subparts, lcpMs } = insight;
         if (!lcpMs || !subparts) {
             return '';
@@ -512,13 +515,22 @@ The following images could be optimized:\n\n${imageDetails}`;
             const percentage = (subpartMilli / lcpMs * 100).toFixed(1);
             subpartBulletPoints.push({ name: subpart.label, value: this.#formatMilli(subpartMilli), percentage });
         });
+        let longTasksSection = '';
+        if (options?.includeRenderDelayLongTasks) {
+            const navigationId = Trace.Helpers.Trace.navigationIDForEvent(insight.navigation);
+            const renderDelayLongTasks = this.#traceFormatter.formatLongTasks(subparts.renderDelay, { navigationId });
+            if (renderDelayLongTasks) {
+                longTasksSection =
+                    `\n\nTop main-thread long tasks (>= 50 ms) during LCP render delay:\n${renderDelayLongTasks}`;
+            }
+        }
         return `${this.#lcpMetricSharedContext()}
 
 We can break this time down into the ${subpartBulletPoints.length} subparts that combine to make the LCP time:
 
 ${subpartBulletPoints
             .map(subpart => `- ${subpart.name}: ${subpart.value} (${subpart.percentage}% of total LCP time)`)
-            .join('\n')}`;
+            .join('\n')}${longTasksSection}`;
     }
     /**
      * Create an AI prompt string out of the LCP Brekdown Insight model to use with Ask AI.
@@ -777,8 +789,8 @@ ${requestSummary}`;
      * Pass `{headingLevel: X}` to determine what heading level to use for the
      * titles in the markdown output. The default is 2 (##).
      */
-    formatInsight(opts = { headingLevel: 2 }) {
-        const header = '#'.repeat(opts.headingLevel);
+    formatInsight(opts = {}) {
+        const header = '#'.repeat(opts.headingLevel ?? 2);
         const { title } = this.#insight;
         return `${header} Insight Title: ${title}
 
@@ -786,14 +798,14 @@ ${header} Insight Summary:
 ${this.#description()}
 
 ${header} Detailed analysis:
-${this.#details()}
+${this.#details(opts)}
 
 ${header} Estimated savings: ${this.estimatedSavings() || 'none'}
 
 ${header} External resources:
 ${this.#links()}`;
     }
-    #details() {
+    #details(opts) {
         if (Trace.Insights.Models.Cache.isCacheInsight(this.#insight)) {
             return this.formatCacheInsight(this.#insight);
         }
@@ -822,7 +834,7 @@ ${this.#links()}`;
             return this.formatInpBreakdownInsight(this.#insight);
         }
         if (Trace.Insights.Models.LCPBreakdown.isLCPBreakdownInsight(this.#insight)) {
-            return this.formatLcpBreakdownInsight(this.#insight);
+            return this.formatLcpBreakdownInsight(this.#insight, opts);
         }
         if (Trace.Insights.Models.LCPDiscovery.isLCPDiscoveryInsight(this.#insight)) {
             return this.formatLcpDiscoveryInsight(this.#insight);

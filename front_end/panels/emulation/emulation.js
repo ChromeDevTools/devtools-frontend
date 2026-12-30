@@ -80,8 +80,8 @@ import { Directive, Directives, html, i18nTemplate, noChange, render } from "../
 import * as SettingsUI from "../../ui/settings/settings.js";
 import * as VisualLogging from "../../ui/visual_logging/visual_logging.js";
 import * as MobileThrottling from "../mobile_throttling/mobile_throttling.js";
-var AutoWidthSelectDirective = class _AutoWidthSelectDirective extends Directive.Directive {
-  static itemWidthCache = /* @__PURE__ */ new Map();
+var AutoWidthSelectDirective = class extends Directive.Directive {
+  #itemWidthCache = /* @__PURE__ */ new Map();
   constructor(partInfo) {
     super(partInfo);
     if (partInfo.type !== Directive.PartType.ELEMENT) {
@@ -90,7 +90,7 @@ var AutoWidthSelectDirective = class _AutoWidthSelectDirective extends Directive
   }
   update(part, [text]) {
     const select = part.element;
-    let widthPx = _AutoWidthSelectDirective.itemWidthCache.get(text);
+    let widthPx = this.#itemWidthCache.get(text);
     if (!widthPx) {
       const measuringElement = document.createElement("select");
       measuringElement.className = select.className;
@@ -105,7 +105,7 @@ var AutoWidthSelectDirective = class _AutoWidthSelectDirective extends Directive
       measuringElement.remove();
       widthPx = width ? `${width}px` : "";
       if (width > 0) {
-        _AutoWidthSelectDirective.itemWidthCache.set(text, widthPx);
+        this.#itemWidthCache.set(text, widthPx);
       }
     }
     select.style.width = widthPx;
@@ -1612,7 +1612,7 @@ var InspectedPagePlaceholder = class _InspectedPagePlaceholder extends Inspected
     return { x: left, y: top, width: right - left, height: bottom - top };
   }
   update(force) {
-    if (!this.element.isConnected) {
+    if (!this.element.checkVisibility()) {
       return;
     }
     const rect = this.#dipPageRect();
@@ -2421,6 +2421,7 @@ var DEFAULT_VIEW4 = (input, output, target) => {
             <div></div>
           </div>
           <div class="device-mode-page-area"
+               ?hidden=${!input.cachedCssVisiblePageRect?.width || !input.cachedCssVisiblePageRect?.height}
                style=${styleMap(input.cachedCssVisiblePageRect ? {
       left: `${input.cachedCssVisiblePageRect.left}px`,
       top: `${input.cachedCssVisiblePageRect.top}px`,
@@ -2540,6 +2541,13 @@ var DeviceModeView = class _DeviceModeView extends UI4.Widget.VBox {
       this.model.exitHingeMode();
     }
     this.requestUpdate();
+    if (this.#showDeviceModeSetting.get()) {
+      void this.updateComplete.then(() => {
+        if (this.isShowing() && this.#showDeviceModeSetting.get()) {
+          this.contentAreaResized();
+        }
+      });
+    }
   }
   performUpdate() {
     this.#toggleDeviceModeAction.setToggled(this.#showDeviceModeSetting.get());
@@ -2708,7 +2716,7 @@ var DeviceModeView = class _DeviceModeView extends UI4.Widget.VBox {
   }
   contentAreaResized() {
     const measurements = this.#viewOutput.measureContentArea?.();
-    if (!measurements) {
+    if (!measurements || !measurements.rect.width || !measurements.rect.height) {
       return;
     }
     const { rect, handleWidth, handleHeight } = measurements;

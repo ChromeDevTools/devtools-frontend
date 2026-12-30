@@ -41,6 +41,9 @@
       "path": "../../../../testing/testing-tsconfig.ref.json"
     },
     {
+      "path": "../../../lit/bundle-tsconfig.ref.json"
+    },
+    {
       "path": "../../../settings/bundle-tsconfig.ref.json"
     }
   ]

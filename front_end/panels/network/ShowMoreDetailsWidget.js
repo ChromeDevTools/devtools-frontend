@@ -20,20 +20,24 @@ const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 const { render, html } = Lit;
 const MAX_LENGTH = 3000;
 export const DEFAULT_VIEW = (input, output, target) => {
-    const onContextMenuShowMore = (event) => {
+    const isTruncated = !input.showMore && input.text.length > MAX_LENGTH;
+    const onContextMenu = (event) => {
+        if (!input.copy && !isTruncated) {
+            return;
+        }
         const contextMenu = new UI.ContextMenu.ContextMenu(event);
         if (input.copy) {
             contextMenu.clipboardSection().appendItem(i18nString(UIStrings.copy), input.copy, { jslogContext: 'copy' });
         }
-        if (!input.showMore && input.text.length > MAX_LENGTH) {
+        if (isTruncated) {
             contextMenu.newSection().appendItem(i18nString(UIStrings.showMore), input.onToggle, { jslogContext: 'show-more' });
         }
         void contextMenu.show();
     };
     render(html `<span
-            @contextmenu=${onContextMenuShowMore}
+            @contextmenu=${onContextMenu}
             >${input.showMore ? input.text : input.text.substr(0, MAX_LENGTH)}</span>
-          ${!input.showMore && input.text.length > MAX_LENGTH ? html `<devtools-button
+          ${isTruncated ? html `<devtools-button
             .variant=${"outlined" /* Buttons.Button.Variant.OUTLINED */}
             .jslogContext=${'show-more'}
             @click=${input.onToggle}>

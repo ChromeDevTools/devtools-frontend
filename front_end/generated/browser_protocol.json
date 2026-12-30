@@ -4534,6 +4534,20 @@
             ]
         },
         {
+            "domain": "BuiltInAI",
+            "experimental": true,
+            "commands": [
+                {
+                    "name": "enable",
+                    "description": "Enables the BuiltInAI domain."
+                },
+                {
+                    "name": "disable",
+                    "description": "Disables the BuiltInAI domain."
+                }
+            ]
+        },
+        {
             "domain": "CSS",
             "description": "This domain exposes CSS read/write operations. All CSS objects (stylesheets, rules, and styles)\nhave an associated `id` used in subsequent operations on the related object. Each object type has\na specific `id` structure, and those are not interchangeable between objects of different kinds.\nCSS objects can be loaded using the `get*ForNode()` calls (which accept a DOM node id). A client\ncan also keep track of stylesheets via the `styleSheetAdded`/`styleSheetRemoved` events and\nsubsequently load the required stylesheet contents using the `getStyleSheet[Text]()` methods.",
             "experimental": true,
@@ -15557,7 +15571,9 @@
                             "optional": true,
                             "type": "string",
                             "enum": [
-                                "cors"
+                                "cors",
+                                "fetch-4xx",
+                                "xhr-4xx"
                             ]
                         },
                         {
@@ -22390,7 +22406,7 @@
                         "sub-apps",
                         "summarizer",
                         "sync-xhr",
-                        "tools",
+                        "tool-composition",
                         "translator",
                         "unbounded-element",
                         "unload",
@@ -25125,6 +25141,17 @@
                             "enum": [
                                 "target",
                                 "browserWindow"
+                            ]
+                        },
+                        {
+                            "name": "format",
+                            "description": "The container and the codecs of the recording. Defaults to `mp4`.",
+                            "experimental": true,
+                            "optional": true,
+                            "type": "string",
+                            "enum": [
+                                "mp4",
+                                "webm"
                             ]
                         }
                     ],

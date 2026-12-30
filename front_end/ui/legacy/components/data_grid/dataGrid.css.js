@@ -127,6 +127,14 @@ export default `/*
     height: auto;
   }
 
+  /* Let the bottom filler row absorb spare height so auto-height data rows stay
+   * compact while vertical column dividers still span the full grid height. */
+  .data-grid.auto-row-height tbody tr.data-grid-filler-row:has(.bottom-filler-td),
+  .data-grid.auto-row-height tbody .bottom-filler-td {
+    /* stylelint-disable-next-line declaration-no-important */
+    height: 100% !important;
+  }
+
   .data-grid td {
     vertical-align: top;
     user-select: text;

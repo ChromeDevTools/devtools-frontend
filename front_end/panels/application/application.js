@@ -1143,6 +1143,8 @@ var Log;
   let LogEntryCategory;
   ((LogEntryCategory2) => {
     LogEntryCategory2["Cors"] = "cors";
+    LogEntryCategory2["Fetch4xx"] = "fetch-4xx";
+    LogEntryCategory2["Xhr4xx"] = "xhr-4xx";
   })(LogEntryCategory = Log2.LogEntryCategory || (Log2.LogEntryCategory = {}));
   let ViolationSettingName;
   ((ViolationSettingName2) => {
@@ -1807,7 +1809,7 @@ var Page;
     PermissionsPolicyFeature2["SubApps"] = "sub-apps";
     PermissionsPolicyFeature2["Summarizer"] = "summarizer";
     PermissionsPolicyFeature2["SyncXhr"] = "sync-xhr";
-    PermissionsPolicyFeature2["Tools"] = "tools";
+    PermissionsPolicyFeature2["ToolComposition"] = "tool-composition";
     PermissionsPolicyFeature2["Translator"] = "translator";
     PermissionsPolicyFeature2["UnboundedElement"] = "unbounded-element";
     PermissionsPolicyFeature2["Unload"] = "unload";
@@ -2109,6 +2111,11 @@ var Page;
     StartScreenRecordingRequestCaptureArea2["Target"] = "target";
     StartScreenRecordingRequestCaptureArea2["BrowserWindow"] = "browserWindow";
   })(StartScreenRecordingRequestCaptureArea = Page2.StartScreenRecordingRequestCaptureArea || (Page2.StartScreenRecordingRequestCaptureArea = {}));
+  let StartScreenRecordingRequestFormat;
+  ((StartScreenRecordingRequestFormat2) => {
+    StartScreenRecordingRequestFormat2["Mp4"] = "mp4";
+    StartScreenRecordingRequestFormat2["Webm"] = "webm";
+  })(StartScreenRecordingRequestFormat = Page2.StartScreenRecordingRequestFormat || (Page2.StartScreenRecordingRequestFormat = {}));
   let SetWebLifecycleStateRequestState;
   ((SetWebLifecycleStateRequestState2) => {
     SetWebLifecycleStateRequestState2["Frozen"] = "frozen";
@@ -3569,6 +3576,12 @@ var UIStrings = {
 };
 var str_ = i18n.i18n.registerUIStrings("panels/application/AppManifestView.ts", UIStrings);
 var i18nString = i18n.i18n.getLocalizedString.bind(void 0, str_);
+function validObjectEntries(items) {
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  return items.filter((item4) => Boolean(item4) && typeof item4 === "object" && !Array.isArray(item4));
+}
 function renderSectionHeader(text, output) {
   return html2`
     <devtools-report-section-header
@@ -4243,7 +4256,7 @@ var AppManifestView = class extends AppManifestViewBase {
     return null;
   }
   parseSizes(sizes, resourceName, imageUrl, imageResourceErrors) {
-    const rawSizeArray = sizes ? sizes.split(/\s+/) : [];
+    const rawSizeArray = typeof sizes === "string" && sizes ? sizes.split(/\s+/) : [];
     const parsedSizes = [];
     for (const size of rawSizeArray) {
       if (size === "any") {
@@ -4305,7 +4318,7 @@ var AppManifestView = class extends AppManifestViewBase {
   async #processImageResource(baseUrl, imageResource, isScreenshot) {
     const imageResourceErrors = [];
     const resourceName = isScreenshot ? i18nString(UIStrings.screenshot) : i18nString(UIStrings.icon);
-    if (!imageResource.src) {
+    if (!imageResource || typeof imageResource !== "object" || typeof imageResource.src !== "string" || !imageResource.src) {
       imageResourceErrors.push(i18nString(UIStrings.sSrcIsNotSet, { PH1: resourceName }));
       return { imageResourceErrors };
     }
@@ -4405,7 +4418,7 @@ var AppManifestView = class extends AppManifestViewBase {
     };
   }
   async #processIcons(parsedManifest, url) {
-    const icons = parsedManifest["icons"] || [];
+    const icons = validObjectEntries(parsedManifest["icons"]);
     const imageErrors = [];
     const processedIcons = [];
     let squareSizedIconAvailable = false;
@@ -4432,7 +4445,7 @@ var AppManifestView = class extends AppManifestViewBase {
     return { icons: processedIconsByTitle, imageResourceErrors: imageErrors };
   }
   async #processShortcuts(parsedManifest, url) {
-    const shortcuts = parsedManifest["shortcuts"] || [];
+    const shortcuts = validObjectEntries(parsedManifest["shortcuts"]);
     const processedShortcuts = [];
     const warnings = [];
     const imageErrors = [];
@@ -4441,8 +4454,9 @@ var AppManifestView = class extends AppManifestViewBase {
     }
     let shortcutIndex = 1;
     for (const shortcut of shortcuts) {
-      const shortcutUrl = Common2.ParsedURL.ParsedURL.completeURL(url, shortcut.url);
-      const shortcutIcons = shortcut.icons || [];
+      const shortcutRawUrl = typeof shortcut.url === "string" ? shortcut.url : "";
+      const shortcutUrl = typeof shortcut.url === "string" ? Common2.ParsedURL.ParsedURL.completeURL(url, shortcut.url) : Platform.DevToolsPath.EmptyUrlString;
+      const shortcutIcons = validObjectEntries(shortcut.icons);
       const processedIcons = [];
       let hasShortcutIconLargeEnough = false;
       for (const shortcutIcon of shortcutIcons) {
@@ -4454,7 +4468,7 @@ var AppManifestView = class extends AppManifestViewBase {
         );
         processedIcons.push(result);
         imageErrors.push(...result.imageResourceErrors);
-        if (!hasShortcutIconLargeEnough && shortcutIcon.sizes) {
+        if (!hasShortcutIconLargeEnough && typeof shortcutIcon.sizes === "string") {
           const shortcutIconSize = shortcutIcon.sizes.match(/^(\d+)x(\d+)$/);
           if (shortcutIconSize && Number(shortcutIconSize[1]) >= 96 && Number(shortcutIconSize[2]) >= 96) {
             hasShortcutIconLargeEnough = true;
@@ -4469,7 +4483,7 @@ var AppManifestView = class extends AppManifestViewBase {
         name: shortcut.name,
         shortName: shortcut.short_name,
         description: shortcut.description,
-        url: shortcut.url,
+        url: shortcutRawUrl,
         shortcutUrl,
         icons: iconsByTitle
       });
@@ -4481,7 +4495,7 @@ var AppManifestView = class extends AppManifestViewBase {
     return { shortcuts: processedShortcuts, warnings, imageResourceErrors: imageErrors };
   }
   async #processScreenshots(parsedManifest, url) {
-    const screenshots = parsedManifest["screenshots"] || [];
+    const screenshots = validObjectEntries(parsedManifest["screenshots"]);
     const processedScreenshots = [];
     const warnings = [];
     const imageErrors = [];
@@ -4565,7 +4579,7 @@ var AppManifestView = class extends AppManifestViewBase {
   }
   #processProtocolHandlers(parsedManifest, url) {
     return {
-      protocolHandlers: parsedManifest["protocol_handlers"] || [],
+      protocolHandlers: validObjectEntries(parsedManifest["protocol_handlers"]),
       manifestLink: url
     };
   }

@@ -9627,6 +9627,8 @@ export namespace Log {
 
   export const enum LogEntryCategory {
     Cors = 'cors',
+    Fetch4xx = 'fetch-4xx',
+    Xhr4xx = 'xhr-4xx',
   }
 
   /**
@@ -14339,7 +14341,7 @@ export namespace Page {
     SubApps = 'sub-apps',
     Summarizer = 'summarizer',
     SyncXhr = 'sync-xhr',
-    Tools = 'tools',
+    ToolComposition = 'tool-composition',
     Translator = 'translator',
     UnboundedElement = 'unbounded-element',
     Unload = 'unload',
@@ -16087,6 +16089,11 @@ export namespace Page {
     BrowserWindow = 'browserWindow',
   }
 
+  export const enum StartScreenRecordingRequestFormat {
+    Mp4 = 'mp4',
+    Webm = 'webm',
+  }
+
   export interface StartScreenRecordingRequest {
     audio?: boolean;
     /**
@@ -16105,6 +16112,10 @@ export namespace Page {
      * The area to record. Defaults to `target`.
      */
     captureArea?: StartScreenRecordingRequestCaptureArea;
+    /**
+     * The container and the codecs of the recording. Defaults to `mp4`.
+     */
+    format?: StartScreenRecordingRequestFormat;
   }
 
   export interface StartScreenRecordingResponse extends ProtocolResponseWithError {

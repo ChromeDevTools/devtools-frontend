@@ -609,10 +609,7 @@ describe('TimelineDetailsView', function() {
 
   it('does not show the Selector stats tab when a non-RecalcStyle event is selected right after setModel',
      async function() {
-       const selectorStatsSetting =
-           Common.Settings.Settings.instance().createSetting('timeline-capture-selector-stats', false);
-       selectorStatsSetting.set(true);
-       const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+       const parsedTrace = await TraceLoader.traceEngine(this, 'selector-stats.json.gz');
        const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
        renderElementIntoDOM(detailsView);
        try {
@@ -630,6 +627,60 @@ describe('TimelineDetailsView', function() {
          await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(evalScriptEvent));
          await raf();
 
+         assert.isNull(detailsView.headerElement().querySelector('#tab-selector-stats'));
+       } finally {
+         detailsView.detach();
+       }
+     });
+
+  it('shows the Selector stats tab for a range with selector stats even when the capture setting is disabled',
+     async function() {
+       const parsedTrace = await TraceLoader.traceEngine(this, 'selector-stats.json.gz');
+       const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
+       renderElementIntoDOM(detailsView);
+       try {
+         await detailsView.setModel({
+           parsedTrace,
+           selectedEvents: allThreadEntriesInTrace(parsedTrace),
+           eventToRelatedInsightsMap: null,
+           entityMapper: null,
+         });
+         await UI.Widget.Widget.allUpdatesComplete;
+         assert.isNotNull(detailsView.headerElement().querySelector('#tab-selector-stats'));
+
+         // Selecting a sub-range before the first RecalcStyle event hides the tab.
+         const {min} = Trace.Helpers.Timing.traceWindowMilliSeconds(parsedTrace.data.Meta.traceBounds);
+         await detailsView.setSelection(
+             Timeline.TimelineSelection.selectionFromRangeMilliSeconds(min, Trace.Types.Timing.Milli(min + 10)));
+         await UI.Widget.Widget.allUpdatesComplete;
+         assert.isNull(detailsView.headerElement().querySelector('#tab-selector-stats'));
+       } finally {
+         detailsView.detach();
+       }
+     });
+
+  it('does not show the Selector stats tab when the trace has no selector stats even when the capture setting is enabled',
+     async function() {
+       const selectorStatsSetting = Common.Settings.Settings.instance().resolve(
+           SettingsUI.TimelineSettings.timelineCaptureSelectorStatsSettingDescriptor);
+       selectorStatsSetting.set(true);
+       const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+       const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
+       renderElementIntoDOM(detailsView);
+       try {
+         await detailsView.setModel({
+           parsedTrace,
+           selectedEvents: allThreadEntriesInTrace(parsedTrace),
+           eventToRelatedInsightsMap: null,
+           entityMapper: null,
+         });
+         await UI.Widget.Widget.allUpdatesComplete;
+         assert.isNull(detailsView.headerElement().querySelector('#tab-selector-stats'));
+
+         const recalc = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+         assert.isOk(recalc);
+         await detailsView.setSelection(Timeline.TimelineSelection.selectionFromEvent(recalc));
+         await UI.Widget.Widget.allUpdatesComplete;
          assert.isNull(detailsView.headerElement().querySelector('#tab-selector-stats'));
        } finally {
          selectorStatsSetting.set(false);
@@ -669,10 +720,10 @@ describe('TimelineDetailsView', function() {
   });
 
   it('appends the Selector stats tab when a RecalcStyle event is selected', async function() {
-    const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+    const parsedTrace = await TraceLoader.traceEngine(this, 'selector-stats.json.gz');
     const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
     renderElementIntoDOM(detailsView);
-    const recalc = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+    const [recalc] = parsedTrace.data.SelectorStats.dataForRecalcStyleEvent.keys();
     assert.isOk(recalc);
     await detailsView.setModel({
       parsedTrace,
@@ -727,9 +778,9 @@ describe('TimelineDetailsView', function() {
       assert.exists(paintProfilerModel);
       const loadSnapshotStub =
           sinon.stub(paintProfilerModel, 'loadSnapshot').callsFake(async () => createStubSnapshot());
-      const parsedTrace = await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz');
+      const parsedTrace = await TraceLoader.traceEngine(this, 'selector-stats.json.gz');
       const {traceWithPaint, paintEvent} = makeTraceWithPaintSnapshot(parsedTrace);
-      const recalc = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+      const [recalc] = parsedTrace.data.SelectorStats.dataForRecalcStyleEvent.keys();
       assert.isOk(recalc);
       const detailsView = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate);
       renderElementIntoDOM(detailsView);
@@ -1035,12 +1086,12 @@ describe('TimelineDetailsView', function() {
   describe('presenter', () => {
     const {Tab} = Timeline.TimelineDetailsView;
 
-    async function createPane(context: Mocha.Context): Promise<{
+    async function createPane(context: Mocha.Context, traceFile = 'web-dev-with-commit.json.gz'): Promise<{
       pane: Timeline.TimelineDetailsView.TimelineDetailsPane,
       view: ViewFunctionStub<typeof Timeline.TimelineDetailsView.TimelineDetailsPane>,
       parsedTrace: Trace.TraceModel.ParsedTrace,
     }> {
-      const parsedTrace = await TraceLoader.traceEngine(context, 'web-dev-with-commit.json.gz');
+      const parsedTrace = await TraceLoader.traceEngine(context, traceFile);
       const view = createViewFunctionStub(Timeline.TimelineDetailsView.TimelineDetailsPane);
       const pane = new Timeline.TimelineDetailsView.TimelineDetailsPane(mockViewDelegate, view);
       await pane.setModel({
@@ -1075,8 +1126,8 @@ describe('TimelineDetailsView', function() {
     });
 
     it('shows the selector stats tab for a style recalculation event until the tab is closed', async function() {
-      const {pane, view, parsedTrace} = await createPane(this);
-      const recalcStyleEvent = allThreadEntriesInTrace(parsedTrace).find(Trace.Types.Events.isRecalcStyle);
+      const {pane, view, parsedTrace} = await createPane(this, 'selector-stats.json.gz');
+      const [recalcStyleEvent] = parsedTrace.data.SelectorStats.dataForRecalcStyleEvent.keys();
       assert.isOk(recalcStyleEvent);
 
       await pane.setSelection(Timeline.TimelineSelection.selectionFromEvent(recalcStyleEvent));

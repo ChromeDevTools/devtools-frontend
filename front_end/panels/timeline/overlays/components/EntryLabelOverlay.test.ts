@@ -683,7 +683,7 @@ describe('EntryLabelOverlay', () => {
       const target = document.createElement('div');
       target.style.width = '60px';
       container.appendChild(target);
-      renderElementIntoDOM(container);
+      renderElementIntoDOM(container, {includeCommonStyles: true});
 
       const connectorColor = getComputedStyle(document.documentElement).getPropertyValue('--color-text-primary');
       DEFAULT_VIEW(createInput({
@@ -720,6 +720,19 @@ describe('EntryLabelOverlay', () => {
       await assertScreenshot('timeline/entry_label_overlay_editing.png');
     });
 
+    it('shows a focus outline on the delete button when focus-visible', () => {
+      const {target} = renderViewForScreenshot({inputText: 'Evaluate script', label: 'Evaluate script'});
+      const deleteButton = target.querySelector<HTMLButtonElement>('.delete-button');
+      assert.isOk(deleteButton);
+
+      deleteButton.focus({focusVisible: true});
+
+      assert.isTrue(deleteButton.matches(':focus-visible'));
+      const style = getComputedStyle(deleteButton);
+      assert.strictEqual(style.outlineStyle, 'solid');
+      assert.strictEqual(style.outlineWidth, '2px');
+    });
+
     it('renders an empty label with the collapsed AI button centered vertically', async () => {
       const {target, inputField} =
           renderViewForScreenshot({aiButtonState: Components.EntryLabelOverlay.AIButtonState.ENABLED});
@@ -745,10 +758,8 @@ describe('EntryLabelOverlay', () => {
       const aiButton = target.querySelector<HTMLButtonElement>('.ai-label-button');
       assert.isOk(aiWrapper);
       assert.isOk(aiButton);
-      // Disable the CSS transition so the expanded state settles immediately, and
-      // apply the test font token so native <button> text renders deterministically.
+      // Disable the CSS transition so the expanded state settles immediately.
       aiWrapper.style.transition = 'none';
-      aiButton.style.fontFamily = 'var(--default-font-family)';
       aiButton.focus();
       await raf();
 

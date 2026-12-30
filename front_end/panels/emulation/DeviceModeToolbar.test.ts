@@ -54,7 +54,7 @@ describe('DeviceModeToolbar', () => {
   afterEach(async () => {
     await UI.Widget.Widget.allUpdatesComplete;
     toolbar?.detach();
-    deviceModeModel?.dispose();
+    deviceModeModel?.[Symbol.dispose]();
   });
 
   /**

@@ -95,7 +95,7 @@ const CUTOUT_SHAPE_TO_PROTOCOL: Record<CutoutShape, Protocol.Overlay.DisplayCuto
 };
 
 export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements
-    SDK.TargetManager.SDKModelObserver<SDK.EmulationModel.EmulationModel> {
+    SDK.TargetManager.SDKModelObserver<SDK.EmulationModel.EmulationModel>, Disposable {
   #screenRect: Rect;
   #visiblePageRect: Rect;
   #availableSize: Platform.Size;
@@ -129,6 +129,8 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
   readonly #targetManager: SDK.TargetManager.TargetManager;
   readonly #settings: Common.Settings.Settings;
   readonly #multitargetNetworkManager: SDK.NetworkManager.MultitargetNetworkManager;
+  readonly #disposables = new DisposableStack();
+  #modelDisposables?: DisposableStack;
 
   constructor(
       targetManager: SDK.TargetManager.TargetManager,
@@ -154,13 +156,13 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     if (!this.#scaleSetting.get()) {
       this.#scaleSetting.set(1);
     }
-    this.#scaleSetting.addChangeListener(this.#scaleSettingChanged, this);
+    this.#disposables.use(this.#scaleSetting.addChangeListener(this.#scaleSettingChanged, this));
     this.#scale = 1;
 
     this.#autoAdjustScaleSetting = this.#settings.createSetting('emulation.auto-adjust-scale', true);
     this.#deviceScaleMapSetting = this.#settings.createSetting('emulation.device-scale-map', {});
-    this.#scaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this);
-    this.#autoAdjustScaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this);
+    this.#disposables.use(this.#scaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this));
+    this.#disposables.use(this.#autoAdjustScaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this));
 
     this.#widthSetting = this.#settings.createSetting('emulation.device-width', 400);
     if (this.#widthSetting.get() < MinDeviceSize) {
@@ -169,7 +171,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     if (this.#widthSetting.get() > MaxDeviceSize) {
       this.#widthSetting.set(MaxDeviceSize);
     }
-    this.#widthSetting.addChangeListener(this.#widthSettingChanged, this);
+    this.#disposables.use(this.#widthSetting.addChangeListener(this.#widthSettingChanged, this));
 
     this.#heightSetting = this.#settings.createSetting('emulation.device-height', 0);
     if (this.#heightSetting.get() && this.#heightSetting.get() < MinDeviceSize) {
@@ -178,12 +180,13 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     if (this.#heightSetting.get() > MaxDeviceSize) {
       this.#heightSetting.set(MaxDeviceSize);
     }
-    this.#heightSetting.addChangeListener(this.#heightSettingChanged, this);
+    this.#disposables.use(this.#heightSetting.addChangeListener(this.#heightSettingChanged, this));
 
     this.#uaSetting = this.#settings.createSetting('emulation.device-ua', UA.MOBILE);
-    this.#uaSetting.addChangeListener(this.#uaSettingChanged, this);
+    this.#disposables.use(this.#uaSetting.addChangeListener(this.#uaSettingChanged, this));
     this.#deviceScaleFactorSetting = this.#settings.createSetting('emulation.device-scale-factor', 0);
-    this.#deviceScaleFactorSetting.addChangeListener(this.#deviceScaleFactorSettingChanged, this);
+    this.#disposables.use(
+        this.#deviceScaleFactorSetting.addChangeListener(this.#deviceScaleFactorSettingChanged, this));
 
     this.#toolbarControlsEnabledSetting = this.#settings.createSetting('emulation.toolbar-controls-enabled', true,
                                                                        Common.Settings.SettingStorageType.SESSION);
@@ -198,7 +201,10 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
     this.#emulationModel = null;
     this.#onModelAvailable = null;
     this.#screenOrientationLocked = false;
-    this.#targetManager.observeModels(SDK.EmulationModel.EmulationModel, this);
+    this.#disposables.use(this.#targetManager.observeModels(SDK.EmulationModel.EmulationModel, this));
+    this.#disposables.defer(() => {
+      this.#revokeLastScreenshotBlobUrl();
+    });
   }
 
   static instance(opts?: {forceNew: boolean}): DeviceModeModel {
@@ -235,14 +241,16 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
 
   static removeInstance(): void {
     if (Root.DevToolsContext.globalInstance().has(DeviceModeModel)) {
-      Root.DevToolsContext.globalInstance().get(DeviceModeModel).dispose();
+      Root.DevToolsContext.globalInstance().get(DeviceModeModel)[Symbol.dispose]();
     }
     Root.DevToolsContext.globalInstance().delete(DeviceModeModel);
   }
 
-  dispose(): void {
-    this.#targetManager.unobserveModels(SDK.EmulationModel.EmulationModel, this);
-    this.#revokeLastScreenshotBlobUrl();
+  [Symbol.dispose](): void {
+    this.#modelDisposables?.dispose();
+    this.#modelDisposables = undefined;
+    this.#emulationModel = null;
+    this.#disposables.dispose();
   }
 
   static widthValidator(value: string): {
@@ -563,13 +571,19 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
         this.#onModelAvailable = null;
         callback();
       }
-      emulationModel.addEventListener(SDK.EmulationModel.EmulationModelEvents.SCREEN_ORIENTATION_LOCK_CHANGED,
-                                      this.#onScreenOrientationLockChanged, this);
+      this.#modelDisposables?.dispose();
+      const modelDisposables = new DisposableStack();
+      modelDisposables.use(
+          emulationModel.addEventListener(SDK.EmulationModel.EmulationModelEvents.SCREEN_ORIENTATION_LOCK_CHANGED,
+                                          this.#onScreenOrientationLockChanged, this));
       const resourceTreeModel = emulationModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
       if (resourceTreeModel) {
-        resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameChange, this);
-        resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameNavigated, this.#onFrameNavigated, this);
+        modelDisposables.use(
+            resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameChange, this));
+        modelDisposables.use(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameNavigated,
+                                                                this.#onFrameNavigated, this));
       }
+      this.#modelDisposables = modelDisposables;
     } else {
       void emulationModel.emulateTouch(this.#touchEnabled, this.#touchMobile);
     }
@@ -577,14 +591,8 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTyp
 
   modelRemoved(emulationModel: SDK.EmulationModel.EmulationModel): void {
     if (this.#emulationModel === emulationModel) {
-      emulationModel.removeEventListener(SDK.EmulationModel.EmulationModelEvents.SCREEN_ORIENTATION_LOCK_CHANGED,
-                                         this.#onScreenOrientationLockChanged, this);
-      const resourceTreeModel = emulationModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
-      if (resourceTreeModel) {
-        resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameChange, this);
-        resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.FrameNavigated, this.#onFrameNavigated,
-                                              this);
-      }
+      this.#modelDisposables?.dispose();
+      this.#modelDisposables = undefined;
       this.#emulationModel = null;
       this.#screenOrientationLocked = false;
       this.#revokeLastScreenshotBlobUrl();

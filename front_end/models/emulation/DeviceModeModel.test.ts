@@ -1253,7 +1253,7 @@ describe('DeviceModeModel', () => {
          sinon.assert.calledTwice(saveScreenshotStub);
 
          // Disposing the model revokes the remaining blob URL.
-         deviceModeModel.dispose();
+         deviceModeModel[Symbol.dispose]();
          sinon.assert.calledOnce(revokeLastScreenshotUrlSpy);
        });
 
@@ -1277,6 +1277,18 @@ describe('DeviceModeModel', () => {
 
       navigate(getMainFrame(target));
       sinon.assert.calledOnce(revokeLastScreenshotUrlSpy);
+    });
+
+    it('removes setting listeners on Symbol.dispose', () => {
+      const updatedSpy = sinon.spy();
+      deviceModeModel.addEventListener(EmulationModel.DeviceModeModel.Events.UPDATED, updatedSpy);
+
+      deviceModeModel[Symbol.dispose]();
+      deviceModeModel.scaleSetting().set(0.5);
+      deviceModeModel.uaSetting().set(EmulationModel.DeviceModeModel.UA.DESKTOP);
+      deviceModeModel.deviceScaleFactorSetting().set(2);
+
+      sinon.assert.notCalled(updatedSpy);
     });
   });
 
@@ -1303,18 +1315,14 @@ describe('DeviceModeModel', () => {
     sinon.assert.notCalled(resetPageScaleFactorSpy);
 
     // Resizes before the emulation model attaches must also preserve a pending reset.
-    const unattachedModel = new EmulationModel.DeviceModeModel.DeviceModeModel(
+    using unattachedModel = new EmulationModel.DeviceModeModel.DeviceModeModel(
         universe.targetManager, universe.settings, universe.multitargetNetworkManager);
-    try {
-      unattachedModel.modelRemoved(em);
-      resetPageScaleFactorSpy.resetHistory();
-      unattachedModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
-      unattachedModel.setAvailableSize(new Platform.Size(800, 600), new Platform.Size(760, 580));
-      unattachedModel.setAvailableSize(new Platform.Size(780, 600), new Platform.Size(740, 580));
-      unattachedModel.modelAdded(em);
-      sinon.assert.calledOnce(resetPageScaleFactorSpy);
-    } finally {
-      unattachedModel.dispose();
-    }
+    unattachedModel.modelRemoved(em);
+    resetPageScaleFactorSpy.resetHistory();
+    unattachedModel.emulate(EmulationModel.DeviceModeModel.Type.Responsive, null, null);
+    unattachedModel.setAvailableSize(new Platform.Size(800, 600), new Platform.Size(760, 580));
+    unattachedModel.setAvailableSize(new Platform.Size(780, 600), new Platform.Size(740, 580));
+    unattachedModel.modelAdded(em);
+    sinon.assert.calledOnce(resetPageScaleFactorSpy);
   });
 });

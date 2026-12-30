@@ -10,11 +10,15 @@ import * as Common from '../../core/common/common.js';
 import * as Host from '../../core/host/host.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as Root from '../../core/root/root.js';
+import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
+import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
 import * as Persistence from '../../models/persistence/persistence.js';
 import * as Workspace from '../../models/workspace/workspace.js';
+import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {MockDebuggerBackend} from '../../testing/MockScopeChain.js';
+import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {
   createContentProviderUISourceCode,
   createContentProviderUISourceCodes,
@@ -806,6 +810,178 @@ describe('SourcesSearchScope', () => {
           matches: [{lineLabel: '1', lineContent: 'FOO searchTestUniqueString BAR'}],
         },
       ]);
+    });
+  });
+
+  describe('search in source-mapped files', () => {
+    setupLocaleHooks();
+    setupRuntimeHooks();
+
+    it('searches across generated and source-mapped JS and CSS files', async () => {
+      const baseUrl = 'http://127.0.0.1:8000/devtools/search/resources';
+      const jsUrl = urlString`${`${baseUrl}/sourcemap-script.js`}`;
+      const jsMapUrl = urlString`${`${baseUrl}/sourcemap-script.js.map`}`;
+      const tsUrl = urlString`${`${baseUrl}/sourcemap-typescript.ts`}`;
+      const cssUrl = urlString`${`${baseUrl}/sourcemap-style.css`}`;
+      const cssMapUrl = urlString`${`${baseUrl}/sourcemap-style.css.map`}`;
+      const scssUrl = urlString`${`${baseUrl}/sourcemap-sass.scss`}`;
+
+      const jsContent = [
+        'function doFoo() {',
+        '    console.log(\'foo\');',
+        '}',
+        'window.foo = console.log.bind(console, \'foo\');',
+        '//# sourceMappingURL=sourcemap-script.js.map',
+      ].join('\n');
+      const tsContent = [
+        'function doFoo() {',
+        '    console.log(\'foo\');',
+        '}',
+        'window.foo = console.log.bind(console, \'foo\');',
+      ].join('\n');
+      const cssContent = [
+        'div {',
+        '    color: blue;',
+        '}',
+        '/*# sourceMappingURL=sourcemap-style.css.map */',
+      ].join('\n');
+      const scssContent = [
+        'div {',
+        '    color: blue;',
+        '}',
+      ].join('\n');
+
+      const jsSourceMap = JSON.stringify({
+        version: 3,
+        file: 'sourcemap-script.js',
+        sourceRoot: '',
+        sources: ['sourcemap-typescript.ts'],
+        names: [],
+        mappings: 'AAAA',
+      });
+      const cssSourceMap = JSON.stringify({
+        version: 3,
+        file: 'sourcemap-style.css',
+        sourceRoot: '',
+        sources: ['sourcemap-sass.scss'],
+        names: [],
+        mappings: 'AAAA',
+      });
+
+      const resources = new Map<string, string>([
+        [jsMapUrl, jsSourceMap],
+        [tsUrl, tsContent],
+        [cssMapUrl, cssSourceMap],
+        [scssUrl, scssContent],
+      ]);
+      sinon.stub(backend.universe.pageResourceLoader, 'loadResource').callsFake(async url => {
+        const content = resources.get(url);
+        if (content === undefined) {
+          throw new Error(`Unexpected resource load: ${url}`);
+        }
+        return {content};
+      });
+
+      void backend.universe.debuggerWorkspaceBinding;
+      void backend.universe.cssWorkspaceBinding;
+
+      const target = backend.createTarget();
+      const cssModel = target.model(SDK.CSSModel.CSSModel);
+      assert.exists(cssModel);
+      const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+      assert.exists(debuggerModel);
+
+      createContentProviderUISourceCodes({
+        items: [
+          {url: jsUrl, content: jsContent, mimeType: 'text/javascript'},
+          {url: cssUrl, content: cssContent, mimeType: 'text/css'},
+        ],
+        projectType: Workspace.Workspace.projectTypes.Network,
+        universe: backend.universe,
+      });
+
+      const waitForUISourceCode = (expectedUrl: Platform.DevToolsPath.UrlString): Promise<void> => {
+        if (backend.universe.workspace.uiSourceCodeForURL(expectedUrl)) {
+          return Promise.resolve();
+        }
+        return new Promise<void>(resolve => {
+          const descriptor = backend.universe.workspace.addEventListener(
+              Workspace.Workspace.Events.UISourceCodeAdded,
+              event => {
+                if (event.data.url() === expectedUrl) {
+                  Common.EventTarget.removeEventListeners([descriptor]);
+                  resolve();
+                }
+              },
+          );
+        });
+      };
+
+      const tsAdded = waitForUISourceCode(tsUrl);
+      const scssAdded = waitForUISourceCode(scssUrl);
+
+      await backend.addScript(target, {url: jsUrl, content: jsContent}, {url: jsMapUrl, content: jsSourceMap});
+      backend.cdpConnection.dispatchEvent(
+          'CSS.styleSheetAdded',
+          {
+            header: {
+              styleSheetId: 'style-1' as Protocol.DOM.StyleSheetId,
+              frameId: 'frame-1' as Protocol.Page.FrameId,
+              sourceURL: cssUrl,
+              origin: Protocol.CSS.StyleSheetOrigin.Regular,
+              title: '',
+              disabled: false,
+              isInline: false,
+              isMutable: false,
+              isConstructed: false,
+              loadingFailed: false,
+              startLine: 0,
+              startColumn: 0,
+              length: cssContent.length,
+              endLine: 3,
+              endColumn: 48,
+              sourceMapURL: cssMapUrl,
+            },
+          },
+          target.sessionId,
+      );
+
+      await Promise.all([tsAdded, scssAdded]);
+      await debuggerModel.sourceMapManager().waitForSourceMapsProcessedForTest();
+      await cssModel.sourceMapManager().waitForSourceMapsProcessedForTest();
+
+      const resultUrls = (results: Search.SearchScope.SearchResult[]): Platform.DevToolsPath.UrlString[] =>
+          results.map(result => {
+            const revealable = result.matchRevealable(0);
+            assert.instanceOf(revealable, Workspace.UISourceCode.UILocationRange);
+            return revealable.uiSourceCode.url();
+          });
+
+      const cssResults = await runSearch('color: blue');
+      assert.deepEqual(summarizeResults(cssResults), [
+        {
+          description: '127.0.0.1:8000/devtools/search/resources/sourcemap-sass.scss',
+          matches: [{lineLabel: '2', lineContent: '    color: blue;'}],
+        },
+        {
+          description: '127.0.0.1:8000/devtools/search/resources/sourcemap-style.css',
+          matches: [{lineLabel: '2', lineContent: '    color: blue;'}],
+        },
+      ]);
+      assert.deepEqual(resultUrls(cssResults), [scssUrl, cssUrl]);
+
+      const jsResults = await runSearch('window.foo');
+      assert.deepEqual(summarizeResults(jsResults), [
+        {
+          description: '127.0.0.1:8000/devtools/search/resources/sourcemap-script.js',
+          matches: [{lineLabel: '4', lineContent: 'window.foo = console.log.bind(console, \'foo\');'}],
+        },
+        {
+          description: '127.0.0.1:8000/devtools/search/resources/sourcemap-typescript.ts',
+          matches: [{lineLabel: '4', lineContent: 'window.foo = console.log.bind(console, \'foo\');'}],
+        },
+      ]);
+      assert.deepEqual(resultUrls(jsResults), [jsUrl, tsUrl]);
     });
   });
 });

@@ -930,6 +930,196 @@ describe('NavigatorView', () => {
         'data.json',
       ]);
     });
+
+    it('sorts query strings, punctuation, underscores, non-URL paths, and custom schemes across folder grouping modes',
+       async () => {
+         const mainFrame = await getMainFrame(target);
+         const groupByFolderSetting = Common.Settings.Settings.instance().resolve(
+             SettingsUI.SourcesSettings.navigatorGroupByFolderSettingDescriptor);
+         const networkProject = new Bindings.ContentProviderBasedProject.ContentProviderBasedProject(
+             workspace, 'SORT_NETWORK_PROJECT', Workspace.Workspace.projectTypes.Network, 'Sort network project',
+             false /* isServiceProject */);
+         const contentScriptsProject = new Bindings.ContentProviderBasedProject.ContentProviderBasedProject(
+             workspace, 'SORT_CONTENT_SCRIPTS_PROJECT', Workspace.Workspace.projectTypes.ContentScripts,
+             'Sort content scripts project', false /* isServiceProject */);
+         Bindings.NetworkProject.NetworkProject.setTargetForProject(networkProject, target);
+         Bindings.NetworkProject.NetworkProject.setTargetForProject(contentScriptsProject, target);
+
+         function addScript(
+             project: Bindings.ContentProviderBasedProject.ContentProviderBasedProject,
+             url: Platform.DevToolsPath.UrlString,
+             ): Workspace.UISourceCode.UISourceCode {
+           const resourceType = Common.ResourceType.resourceTypes.Script;
+           const contentProvider =
+               TextUtils.StaticContentProvider.StaticContentProvider.fromString(url, resourceType, '');
+           const uiSourceCode = project.createUISourceCode(url, resourceType);
+           Bindings.NetworkProject.NetworkProject.setInitialFrameAttribution(uiSourceCode, mainFrame.id);
+           project.addUISourceCodeWithProvider(uiSourceCode, contentProvider,
+                                               new Workspace.UISourceCode.UISourceCodeMetadata(null, null),
+                                               'text/javascript');
+           return uiSourceCode;
+         }
+
+         function expandAndDump(navigatorView: Sources.NavigatorView.NavigatorView): DumpedTreeNode[] {
+           function collectUnexpanded(element: UI.TreeOutline.TreeElement, out: UI.TreeOutline.TreeElement[]): void {
+             if (element.isExpandable() && !element.expanded) {
+               out.push(element);
+               return;
+             }
+             for (const child of element.children()) {
+               collectUnexpanded(child, out);
+             }
+           }
+           while (true) {
+             const toExpand: UI.TreeOutline.TreeElement[] = [];
+             collectUnexpanded(getTreeOutline(navigatorView).rootElement(), toExpand);
+             if (toExpand.length === 0) {
+               break;
+             }
+             for (const element of toExpand) {
+               element.expand();
+             }
+           }
+           return dumpTree(navigatorView);
+         }
+
+         const networkUrls = [
+           urlString`http://foo.com/block.js?block=foo`,
+           urlString`http://foo.com/ga.js`,
+           urlString`http://foo.com/lenta.ban?pg=4883&ifr=1`,
+           urlString`http://foo.com/lenta.ban?pg=5309&ifr=1`,
+           urlString`http://foo.com/top100.jcn?80674`,
+           urlString`http://foo.com/_js/production/motor.js?1308927432`,
+           urlString`http://foo.com/i/xgemius.js`,
+           urlString`http://foo.com/i/js/jquery-1.5.1.min.js`,
+           urlString`http://foo.com/i/js/jquery.cookie.js`,
+           urlString`http://foo.com/foo/path/bar.js?file=bar/zzz.js`,
+           urlString`http://foo.com/foo/path/foo.js?file=bar/aaa.js`,
+           urlString`*Non*URL*path`,
+         ];
+         const contentScriptUrls = [
+           urlString`extension-schema://extension-name/bar.js`,
+           urlString`extension-schema://extension-name/folder/baz.js`,
+           urlString`*Another*Non*URL*path`,
+         ];
+
+         const expectedNetworkFlat: DumpedTreeNode[] = [{
+           title: 'top',
+           children: [
+             {title: '*Non*URL*path'},
+             {title: 'bar.js?file=bar/zzz.js'},
+             {title: 'block.js?block=foo'},
+             {title: 'foo.js?file=bar/aaa.js'},
+             {title: 'ga.js'},
+             {title: 'jquery-1.5.1.min.js'},
+             {title: 'jquery.cookie.js'},
+             {title: 'lenta.ban?pg=4883&ifr=1'},
+             {title: 'lenta.ban?pg=5309&ifr=1'},
+             {title: 'motor.js?1308927432'},
+             {title: 'top100.jcn?80674'},
+             {title: 'xgemius.js'},
+           ],
+         }];
+         const expectedNetworkGrouped: DumpedTreeNode[] = [{
+           title: 'top',
+           children: [
+             {title: '(no domain)', children: [{title: '*Non*URL*path'}]},
+             {
+               title: 'foo.com',
+               children: [
+                 {title: '_js/production', children: [{title: 'motor.js?1308927432'}]},
+                 {title: 'foo/path', children: [{title: 'bar.js?file=bar/zzz.js'}, {title: 'foo.js?file=bar/aaa.js'}]},
+                 {
+                   title: 'i',
+                   children: [
+                     {title: 'js', children: [{title: 'jquery-1.5.1.min.js'}, {title: 'jquery.cookie.js'}]},
+                     {title: 'xgemius.js'},
+                   ],
+                 },
+                 {title: 'block.js?block=foo'},
+                 {title: 'ga.js'},
+                 {title: 'lenta.ban?pg=4883&ifr=1'},
+                 {title: 'lenta.ban?pg=5309&ifr=1'},
+                 {title: 'top100.jcn?80674'},
+               ],
+             },
+           ],
+         }];
+         const expectedContentScriptsFlat: DumpedTreeNode[] = [{
+           title: 'top',
+           children: [
+             {title: '*Another*Non*URL*path'},
+             {title: 'bar.js'},
+             {title: 'baz.js'},
+           ],
+         }];
+         const expectedContentScriptsGrouped: DumpedTreeNode[] = [{
+           title: 'top',
+           children: [
+             {title: '(no domain)', children: [{title: '*Another*Non*URL*path'}]},
+             {
+               title: 'extension-name',
+               children: [
+                 {title: 'folder', children: [{title: 'baz.js'}]},
+                 {title: 'bar.js'},
+               ],
+             },
+           ],
+         }];
+
+         const networkUiSourceCodes = networkUrls.map(url => addScript(networkProject, url));
+         const contentScriptUiSourceCodes = contentScriptUrls.map(url => addScript(contentScriptsProject, url));
+
+         const networkNavView = createNavigatorView(undefined, {mount: false});
+         networkNavView.projectFilter = p => p.type() === Workspace.Workspace.projectTypes.Network;
+         const contentScriptsNavView = createNavigatorView(undefined, {mount: false});
+         contentScriptsNavView.projectFilter = p => p.type() === Workspace.Workspace.projectTypes.ContentScripts;
+
+         try {
+           renderElementIntoDOM(networkNavView, {allowMultipleChildren: true});
+           renderElementIntoDOM(contentScriptsNavView, {allowMultipleChildren: true});
+           await networkNavView.updateComplete;
+           await contentScriptsNavView.updateComplete;
+
+           groupByFolderSetting.set(false);
+           assert.deepEqual(expandAndDump(networkNavView), expectedNetworkFlat);
+           assert.deepEqual(expandAndDump(contentScriptsNavView), expectedContentScriptsFlat);
+
+           for (const sc of networkUiSourceCodes) {
+             assert.isNotNull(networkNavView.revealUISourceCode(sc));
+             assert.isNull(contentScriptsNavView.revealUISourceCode(sc));
+           }
+           for (const sc of contentScriptUiSourceCodes) {
+             assert.isNull(networkNavView.revealUISourceCode(sc));
+             assert.isNotNull(contentScriptsNavView.revealUISourceCode(sc));
+           }
+
+           assert.deepEqual(expandAndDump(networkNavView), expectedNetworkFlat);
+           assert.deepEqual(expandAndDump(contentScriptsNavView), expectedContentScriptsFlat);
+
+           groupByFolderSetting.set(true);
+           assert.deepEqual(expandAndDump(networkNavView), expectedNetworkGrouped);
+           assert.deepEqual(expandAndDump(contentScriptsNavView), expectedContentScriptsGrouped);
+
+           for (const sc of networkUiSourceCodes) {
+             assert.isNotNull(networkNavView.revealUISourceCode(sc));
+             assert.isNull(contentScriptsNavView.revealUISourceCode(sc));
+           }
+           for (const sc of contentScriptUiSourceCodes) {
+             assert.isNull(networkNavView.revealUISourceCode(sc));
+             assert.isNotNull(contentScriptsNavView.revealUISourceCode(sc));
+           }
+
+           assert.deepEqual(expandAndDump(networkNavView), expectedNetworkGrouped);
+           assert.deepEqual(expandAndDump(contentScriptsNavView), expectedContentScriptsGrouped);
+         } finally {
+           groupByFolderSetting.set(true);
+           networkNavView.detach(true);
+           contentScriptsNavView.detach(true);
+           networkProject.removeProject();
+           contentScriptsProject.removeProject();
+         }
+       });
   });
 
   describe('node removal', () => {

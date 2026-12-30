@@ -2,6 +2,7 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
+import * as Common from '../../../core/common/common.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import type * as Platform from '../../../core/platform/platform.js';
 import type * as Handlers from '../handlers/handlers.js';
@@ -204,6 +205,15 @@ function getPixelCounts(data: Handlers.Types.HandlerData, paintImage: Types.Even
   };
 }
 
+function getMimeType(request: Types.Events.SyntheticNetworkRequest): string {
+  const {mimeType, url} = request.args.data;
+  if (mimeType.startsWith('image/')) {
+    return mimeType;
+  }
+  const inferredMimeType = Common.ResourceType.ResourceType.mimeFromURL(url as Platform.DevToolsPath.UrlString);
+  return inferredMimeType?.startsWith('image/') ? inferredMimeType : mimeType;
+}
+
 export function generateInsight(
     data: Handlers.Types.HandlerData, context: InsightSetContext): ImageDeliveryInsightModel {
   const isWithinContext = (event: Types.Events.Event): boolean => Helpers.Timing.eventIsInBounds(event, context.bounds);
@@ -251,7 +261,8 @@ export function generateInsight(
     const bytesPerPixel = imageBytes / imageFilePixels;
 
     let optimizations: ImageOptimization[] = [];
-    if (request.args.data.mimeType === 'image/gif') {
+    const mimeType = getMimeType(request);
+    if (mimeType === 'image/gif') {
       if (imageBytes > GIF_SIZE_THRESHOLD) {
         const percentSavings = estimateGIFPercentSavings(request);
         const byteSavings = Math.round(imageBytes * percentSavings);
@@ -260,7 +271,7 @@ export function generateInsight(
     } else if (bytesPerPixel > TARGET_BYTES_PER_PIXEL_AVIF) {
       const idealAvifImageSize = Math.round(TARGET_BYTES_PER_PIXEL_AVIF * imageFilePixels);
       const byteSavings = imageBytes - idealAvifImageSize;
-      if (request.args.data.mimeType !== 'image/webp' && request.args.data.mimeType !== 'image/avif') {
+      if (mimeType !== 'image/webp' && mimeType !== 'image/avif') {
         optimizations.push({type: ImageOptimizationType.MODERN_FORMAT_OR_COMPRESSION, byteSavings});
       } else {
         optimizations.push({type: ImageOptimizationType.ADJUST_COMPRESSION, byteSavings});

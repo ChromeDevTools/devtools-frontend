@@ -5,7 +5,12 @@
 import {assert} from 'chai';
 import {describe, it} from 'mocha';
 
-import {getFirstOrError, getInsightOrError, processTrace} from '../../../testing/InsightHelpers.js';
+import {
+  createContextForNavigation,
+  getFirstOrError,
+  getInsightOrError,
+  processTrace,
+} from '../../../testing/InsightHelpers.js';
 import {setupLocaleHooks} from '../../../testing/LocaleHelpers.js';
 
 import * as Insights from './insights.js';
@@ -125,5 +130,64 @@ describe('ImageDelivery', function() {
           'http://localhost:10200/byte-efficiency/lighthouse-480x320.webp',
         ],
     );
+  });
+
+  it('falls back to the URL extension when mimeType is not an image type', async function() {
+    const {data} = await processTrace(this, 'image-delivery.json.gz');
+    const navigation = getFirstOrError(data.Meta.navigationsByNavigationId.values());
+    const context = createContextForNavigation(data, navigation, data.Meta.mainFrameId);
+
+    const baseRequest = data.NetworkRequests.byTime.find(r => r.args.data.url.endsWith('/yeti_cover.jpg'));
+    assert.exists(baseRequest);
+    const basePaints = data.ImagePainting.paintImageEventForUrl.get(baseRequest.args.data.url);
+    assert.exists(basePaints);
+
+    const cases = [
+      {url: 'https://example.com/photo.avif', mimeType: 'application/octet-stream'},
+      {url: 'https://example.com/photo.webp', mimeType: ''},
+      {url: 'https://example.com/icon.svg', mimeType: 'application/octet-stream'},
+      {url: 'https://example.com/photo.php', mimeType: 'application/octet-stream'},
+      {url: 'https://example.com/photo', mimeType: 'application/octet-stream'},
+      {url: 'https://example.com/explicit-jpeg.avif', mimeType: 'image/jpeg'},
+    ];
+
+    const paintImageEventForUrl = new Map(data.ImagePainting.paintImageEventForUrl);
+    const syntheticRequests = cases.map(({url, mimeType}, index) => {
+      paintImageEventForUrl.set(url, basePaints);
+      return {
+        ...baseRequest,
+        args: {
+          ...baseRequest.args,
+          data: {
+            ...baseRequest.args.data,
+            requestId: `synthetic-image-${index}`,
+            url,
+            mimeType,
+            redirects: [],
+          },
+        },
+      };
+    });
+
+    const insight = Insights.Models.ImageDelivery.generateInsight({
+      ...data,
+      NetworkRequests: {...data.NetworkRequests, byTime: syntheticRequests},
+      ImagePainting: {...data.ImagePainting, paintImageEventForUrl},
+    },
+                                                                  context);
+
+    assert.deepEqual(
+        insight.optimizableImages.map(o => ({
+                                        url: o.request.args.data.url,
+                                        types: o.optimizations.map(opt => opt.type),
+                                      })),
+        [
+          {url: 'https://example.com/photo.avif', types: [ImageOptimizationType.ADJUST_COMPRESSION]},
+          {url: 'https://example.com/photo.webp', types: [ImageOptimizationType.ADJUST_COMPRESSION]},
+          {url: 'https://example.com/icon.svg', types: [ImageOptimizationType.MODERN_FORMAT_OR_COMPRESSION]},
+          {url: 'https://example.com/photo.php', types: [ImageOptimizationType.MODERN_FORMAT_OR_COMPRESSION]},
+          {url: 'https://example.com/photo', types: [ImageOptimizationType.MODERN_FORMAT_OR_COMPRESSION]},
+          {url: 'https://example.com/explicit-jpeg.avif', types: [ImageOptimizationType.MODERN_FORMAT_OR_COMPRESSION]},
+        ]);
   });
 });

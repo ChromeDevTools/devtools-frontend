@@ -118,7 +118,7 @@ describe('SettingsStateProvider', () => {
     const listener = sinon.spy();
     provider.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
 
-    provider.dispose();
+    provider[Symbol.dispose]();
     settings.resolve(SDK.SDKSettings.cacheDisabledSettingDescriptor).set(true);
 
     sinon.assert.notCalled(listener);

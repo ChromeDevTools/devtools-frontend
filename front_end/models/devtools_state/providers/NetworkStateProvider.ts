@@ -80,22 +80,22 @@ const NETWORK_STATES = new Map<StateKind, NetworkStateEntry>([
  */
 export class NetworkStateProvider extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements StateProvider {
   readonly #networkManager: SDK.NetworkManager.MultitargetNetworkManager;
-  readonly #eventListeners: Common.EventTarget.EventDescriptor[];
+  readonly #disposables = new DisposableStack();
 
   constructor(networkManager: SDK.NetworkManager.MultitargetNetworkManager) {
     super();
     this.#networkManager = networkManager;
-    this.#eventListeners = [...NETWORK_STATES.values()].map(entry => {
+    for (const entry of NETWORK_STATES.values()) {
       let lastState = entry.state(this.#networkManager);
-      return this.#networkManager.addEventListener(entry.event, () => {
+      this.#disposables.use(this.#networkManager.addEventListener(entry.event, () => {
         const state = entry.state(this.#networkManager);
         if (state.value === lastState.value && state.isDefault === lastState.isDefault) {
           return;
         }
         lastState = state;
         this.dispatchEventToListeners(Events.STATE_CHANGED, state);
-      });
-    });
+      }));
+    }
   }
 
   allStates(): State[] {
@@ -110,7 +110,7 @@ export class NetworkStateProvider extends Common.ObjectWrapper.ObjectWrapper<Eve
     NETWORK_STATES.get(kind)?.reset(this.#networkManager);
   }
 
-  dispose(): void {
-    Common.EventTarget.removeEventListeners(this.#eventListeners);
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 }

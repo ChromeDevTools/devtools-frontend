@@ -156,7 +156,7 @@ describe('LocalOverridesStateProvider', () => {
     const listener = sinon.spy();
     provider.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
 
-    provider.dispose();
+    provider[Symbol.dispose]();
     project.addUISourceCode(
         project.createUISourceCode(urlString`file:///path/to/devtools-overrides/www.google.com/.headers`,
                                    Common.ResourceType.resourceTypes.Document));

@@ -179,7 +179,7 @@ describe('NetworkStateProvider', () => {
     const listener = sinon.spy();
     provider.addEventListener(DevToolsState.State.Events.STATE_CHANGED, listener);
 
-    provider.dispose();
+    provider[Symbol.dispose]();
     networkManager.setNetworkConditions(SDK.NetworkManager.Slow3GConditions);
     networkManager.setCustomUserAgentOverride('CustomAgent');
 

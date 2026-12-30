@@ -32,24 +32,22 @@ const SETTING_NAME_TO_KIND = new Map<string, StateKind>(
  */
 export class SettingsStateProvider extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements StateProvider {
   readonly #settings: Common.Settings.Settings;
-  readonly #eventListeners: Common.EventTarget.EventDescriptor[];
+  readonly #disposables = new DisposableStack();
 
   constructor(settings: Common.Settings.Settings) {
     super();
     this.#settings = settings;
-    this.#eventListeners = [
-      this.#settings.addChangeListener(event => {
-        const kind = SETTING_NAME_TO_KIND.get(event.data.name);
-        if (!kind) {
-          return;
-        }
-        const descriptor = TRACKED_SETTINGS.get(kind);
-        if (!descriptor) {
-          return;
-        }
-        this.dispatchEventToListeners(Events.STATE_CHANGED, this.#toState(kind, descriptor));
-      }),
-    ];
+    this.#disposables.use(this.#settings.addChangeListener(event => {
+      const kind = SETTING_NAME_TO_KIND.get(event.data.name);
+      if (!kind) {
+        return;
+      }
+      const descriptor = TRACKED_SETTINGS.get(kind);
+      if (!descriptor) {
+        return;
+      }
+      this.dispatchEventToListeners(Events.STATE_CHANGED, this.#toState(kind, descriptor));
+    }));
   }
 
   allStates(): State[] {
@@ -84,7 +82,7 @@ export class SettingsStateProvider extends Common.ObjectWrapper.ObjectWrapper<Ev
     };
   }
 
-  dispose(): void {
-    Common.EventTarget.removeEventListeners(this.#eventListeners);
+  [Symbol.dispose](): void {
+    this.#disposables.dispose();
   }
 }

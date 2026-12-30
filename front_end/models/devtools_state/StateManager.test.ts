@@ -29,7 +29,7 @@ class FakeProvider extends Common.ObjectWrapper.ObjectWrapper<DevToolsState.Stat
     this.resetCalls.push(kind);
   }
 
-  dispose(): void {
+  [Symbol.dispose](): void {
     this.disposeCalls++;
   }
 }

@@ -18,14 +18,16 @@ import {
  */
 export class StateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   readonly #providers: StateProvider[];
-  readonly #eventListeners: Common.EventTarget.EventDescriptor[];
+  readonly #disposables = new DisposableStack();
 
   constructor(providers: StateProvider[]) {
     super();
     this.#providers = providers;
-    this.#eventListeners = providers.map(
-        provider => provider.addEventListener(
-            Events.STATE_CHANGED, event => this.dispatchEventToListeners(Events.STATE_CHANGED, event.data)));
+    for (const provider of providers) {
+      this.#disposables.use(provider);
+      this.#disposables.use(provider.addEventListener(
+          Events.STATE_CHANGED, event => this.dispatchEventToListeners(Events.STATE_CHANGED, event.data)));
+    }
   }
 
   state(kind: StateKind): State|null {
@@ -53,9 +55,6 @@ export class StateManager extends Common.ObjectWrapper.ObjectWrapper<EventTypes>
   }
 
   [Symbol.dispose](): void {
-    Common.EventTarget.removeEventListeners(this.#eventListeners);
-    for (const provider of this.#providers) {
-      provider.dispose();
-    }
+    this.#disposables.dispose();
   }
 }

@@ -12,10 +12,10 @@ import * as SDK from '../../core/sdk/sdk.js';
  * Callers are expected to initiate tracking of the Node themselves via the CSS
  * Model trackComputedStyleUpdatesForNode method.
  */
-export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
   #node: SDK.DOMModel.DOMNode|null = null;
   #cssModel: SDK.CSSModel.CSSModel|null = null;
-  #eventListeners: Common.EventTarget.EventDescriptor[] = [];
+  #modelDisposables?: DisposableStack;
   #frameResizedTimer?: ReturnType<typeof setTimeout>;
   #computedStylePromise?: Promise<ComputedStyle|null>;
 
@@ -44,9 +44,9 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
   /**
    * Clears all event listeners to ensure the instance can be GC'd without leaking memory.
    */
-  dispose(): void {
-    Common.EventTarget.removeEventListeners(this.#eventListeners);
-    this.#eventListeners = [];
+  [Symbol.dispose](): void {
+    this.#modelDisposables?.dispose();
+    this.#modelDisposables = undefined;
     this.node = null;
     this.#cssModel = null;
     this.#computedStylePromise = undefined;
@@ -59,26 +59,30 @@ export class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<Event
     if (this.#cssModel === cssModel) {
       return;
     }
-    Common.EventTarget.removeEventListeners(this.#eventListeners);
+    this.#modelDisposables?.dispose();
+    this.#modelDisposables = undefined;
     this.#cssModel = cssModel;
     const domModel = cssModel ? cssModel.domModel() : null;
     const resourceTreeModel = cssModel ? cssModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel) : null;
 
     if (cssModel && domModel && resourceTreeModel) {
-      this.#eventListeners = [
-        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.FontsUpdated, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.MediaQueryResultChanged, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.PositionTryOptionForced, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.PseudoStateForced, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.StartingStylesStateForced, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.ModelWasEnabled, this.#onCSSModelChanged, this),
-        cssModel.addEventListener(SDK.CSSModel.Events.ComputedStyleUpdated, this.#onComputedStyleChanged, this),
-        domModel.addEventListener(SDK.DOMModel.Events.DOMMutated, this.#onDOMModelChanged, this),
-        resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameResized, this),
-      ];
+      const stack = new DisposableStack();
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, this.#onCSSModelChanged, this));
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetRemoved, this.#onCSSModelChanged, this));
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetChanged, this.#onCSSModelChanged, this));
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.FontsUpdated, this.#onCSSModelChanged, this));
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.MediaQueryResultChanged, this.#onCSSModelChanged, this));
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.PositionTryOptionForced, this.#onCSSModelChanged, this));
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.PseudoStateForced, this.#onCSSModelChanged, this));
+      stack.use(
+          cssModel.addEventListener(SDK.CSSModel.Events.StartingStylesStateForced, this.#onCSSModelChanged, this));
+      stack.use(cssModel.addEventListener(SDK.CSSModel.Events.ModelWasEnabled, this.#onCSSModelChanged, this));
+      stack.use(
+          cssModel.addEventListener(SDK.CSSModel.Events.ComputedStyleUpdated, this.#onComputedStyleChanged, this));
+      stack.use(domModel.addEventListener(SDK.DOMModel.Events.DOMMutated, this.#onDOMModelChanged, this));
+      stack.use(
+          resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameResized, this));
+      this.#modelDisposables = stack;
     }
   }
 

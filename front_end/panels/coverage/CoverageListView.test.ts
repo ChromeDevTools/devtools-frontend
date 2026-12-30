@@ -83,4 +83,32 @@ describe('CoverageListView', () => {
 
     await assertNoAxeViolations(view.element);
   });
+
+  it('formats per-function JS and CSS rows sorted by unused bytes descending', async () => {
+    const view = new Coverage.CoverageListView.CoverageListView();
+    renderWidgetInVbox(view);
+    const perFunctionType =
+        Coverage.CoverageModel.CoverageType.JAVA_SCRIPT | Coverage.CoverageModel.CoverageType.JAVA_SCRIPT_PER_FUNCTION;
+    view.coverageInfo = [
+      makeItem(urlString`https://example.com/basic-coverage.html`, perFunctionType, 51, 0),
+      makeItem(urlString`https://example.com/highlight-in-source.css`, Coverage.CoverageModel.CoverageType.CSS, 209,
+               142),
+      makeItem(urlString`https://example.com/coverage.js`, perFunctionType, 568, 157),
+    ];
+    await view.updateComplete;
+    await doubleRaf();
+
+    const text = view.element.deepInnerText();
+    assert.match(text, /coverage\.js\s*JS \(per function\)\s*568\s*157\s*27\.6%/);
+    assert.match(text, /highlight-in-source\.css\s*CSS\s*209\s*142\s*67\.9%/);
+    assert.match(text, /basic-coverage\.html\s*JS \(per function\)\s*51\s*0\s*0%/);
+
+    const coverageJsIdx = text.indexOf('coverage.js');
+    const highlightCssIdx = text.indexOf('highlight-in-source.css');
+    const basicHtmlIdx = text.indexOf('basic-coverage.html');
+    assert.isAbove(highlightCssIdx, coverageJsIdx);
+    assert.isAbove(basicHtmlIdx, highlightCssIdx);
+
+    await assertNoAxeViolations(view.element);
+  });
 });

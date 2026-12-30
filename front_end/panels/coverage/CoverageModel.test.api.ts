@@ -4,7 +4,7 @@
 
 import {assert} from 'chai';
 
-import {describe, it, type State} from '../../../test/api/mocha-interface.js';
+import {describe, type InspectedPage, it, type State} from '../../../test/api/mocha-interface.js';
 import * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
@@ -375,8 +375,13 @@ describe('CoverageModel API Test', () => {
     });
   });
 
-  it('reports per-block JS and CSS coverage before and after page reload', async ({inspectedPage, universe}) => {
-    const primaryTarget = universe.targetManager.primaryPageTarget();
+  async function verifyCoverageAcrossReload(
+      inspectedPage: InspectedPage,
+      primaryTarget: SDK.Target.Target|null,
+      jsCoveragePerBlock: boolean,
+      expectedJsType: CoverageType,
+      expectedCoverageJs: {usedSize: number, unusedSize: number, size: number},
+      ): Promise<void> {
     assert.exists(primaryTarget);
     const debuggerModel = primaryTarget.model(SDK.DebuggerModel.DebuggerModel);
     const cssModel = primaryTarget.model(SDK.CSSModel.CSSModel);
@@ -432,7 +437,7 @@ describe('CoverageModel API Test', () => {
     assert.exists(initialContext);
     await evaluate(initialContext, 'performActions()');
 
-    assert.isTrue(await coverageModel.start(/* jsCoveragePerBlock= */ true));
+    assert.isTrue(await coverageModel.start(jsCoveragePerBlock));
     const firstPoll = coverageModel.once(Events.CoverageUpdated);
     await coverageModel.startPolling();
     await firstPoll;
@@ -484,17 +489,15 @@ describe('CoverageModel API Test', () => {
     assert.deepEqual(getSummary(), [
       {
         url: basicHtmlUrl,
-        type: CoverageType.JAVA_SCRIPT,
+        type: expectedJsType,
         usedSize: 51,
         unusedSize: 0,
         size: 51,
       },
       {
         url: coverageJsUrl,
-        type: CoverageType.JAVA_SCRIPT,
-        usedSize: 360,
-        unusedSize: 208,
-        size: 568,
+        type: expectedJsType,
+        ...expectedCoverageJs,
       },
       {
         url: highlightCssUrl,
@@ -504,6 +507,26 @@ describe('CoverageModel API Test', () => {
         size: 209,
       },
     ]);
+  }
+
+  it('reports per-block JS and CSS coverage before and after page reload', async ({inspectedPage, universe}) => {
+    await verifyCoverageAcrossReload(
+        inspectedPage,
+        universe.targetManager.primaryPageTarget(),
+        /* jsCoveragePerBlock= */ true,
+        CoverageType.JAVA_SCRIPT,
+        {usedSize: 360, unusedSize: 208, size: 568},
+    );
+  });
+
+  it('reports per-function JS and CSS coverage before and after page reload', async ({inspectedPage, universe}) => {
+    await verifyCoverageAcrossReload(
+        inspectedPage,
+        universe.targetManager.primaryPageTarget(),
+        /* jsCoveragePerBlock= */ false,
+        CoverageType.JAVA_SCRIPT | CoverageType.JAVA_SCRIPT_PER_FUNCTION,
+        {usedSize: 411, unusedSize: 157, size: 568},
+    );
   });
 
   it('preserves and clears per-function coverage across model suspension and multiple sessions', async state => {

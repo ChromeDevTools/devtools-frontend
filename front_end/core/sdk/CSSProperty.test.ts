@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {describe, it} from 'mocha';
+import {beforeEach, describe, it} from 'mocha';
 import sinon from 'sinon';
 
 import type * as Protocol from '../../generated/protocol.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {setupSettingsHooks} from '../../testing/SettingsHelpers.js';
+import {TestUniverse} from '../../testing/TestUniverse.js';
 
 import * as SDK from './sdk.js';
 
@@ -162,5 +163,114 @@ describe('CSSProperty', () => {
     propertyWithMultilineComment.setText = setText;
     await propertyWithMultilineComment.setDisabled(true);
     assert.strictEqual(setText.thirdCall.firstArg, '/* margin:  10px; */');
+  });
+
+  describe('setText', () => {
+    let cssModel: SDK.CSSModel.CSSModel;
+
+    beforeEach(() => {
+      const universe = new TestUniverse();
+      cssModel = new SDK.CSSModel.CSSModel(universe.createTarget());
+    });
+
+    function createStyle(payload: Partial<Protocol.CSS.CSSStyle>): SDK.CSSStyleDeclaration.CSSStyleDeclaration {
+      return new SDK.CSSStyleDeclaration.CSSStyleDeclaration(cssModel, null, {
+        styleSheetId: 'STYLE_SHEET_ID' as Protocol.DOM.StyleSheetId,
+        cssProperties: [],
+        shorthandEntries: [],
+        ...payload,
+      } as Protocol.CSS.CSSStyle,
+                                                             SDK.CSSStyleDeclaration.Type.Regular);
+    }
+
+    function createNestedDeclarationsStyle(): SDK.CSSStyleDeclaration.CSSStyleDeclaration {
+      // CSSNestedDeclarations rule: Blink starts at the first declaration and ends at the last semicolon.
+      return createStyle({
+        cssText: 'color: red;\n  background: blue;',
+        range: {startLine: 5, startColumn: 2, endLine: 6, endColumn: 19},
+        cssProperties: [
+          {
+            name: 'color',
+            value: 'red',
+            text: 'color: red;',
+            range: {startLine: 5, startColumn: 2, endLine: 5, endColumn: 13},
+          },
+          {
+            name: 'background',
+            value: 'blue',
+            text: 'background: blue;',
+            range: {startLine: 6, startColumn: 2, endLine: 6, endColumn: 19},
+          },
+        ],
+      });
+    }
+
+    it('omits trailing newline when editing an outer rule with nested children', async () => {
+      // Outer rule containing nested child rules: Blink ends the declarations range at the last semicolon.
+      const style = createStyle({
+        cssText: '\n  width: 150px;\n  height: 150px;',
+        range: {startLine: 0, startColumn: 8, endLine: 2, endColumn: 16},
+        cssProperties: [
+          {
+            name: 'width',
+            value: '150px',
+            text: 'width: 150px;',
+            range: {startLine: 1, startColumn: 2, endLine: 1, endColumn: 15},
+          },
+          {
+            name: 'height',
+            value: '150px',
+            text: 'height: 150px;',
+            range: {startLine: 2, startColumn: 2, endLine: 2, endColumn: 16},
+          },
+        ],
+      });
+      const setText = sinon.stub(style, 'setText').resolves(true);
+      await style.allProperties()[0].setText('width: 160px;', true, false);
+      sinon.assert.calledOnceWithExactly(setText, '\n  width: 160px;\n  height: 150px;', true);
+    });
+
+    it('omits leading and trailing newlines when editing a CSSNestedDeclarations rule', async () => {
+      const style = createNestedDeclarationsStyle();
+      const setText = sinon.stub(style, 'setText').resolves(true);
+      await style.allProperties()[0].setText('color: green;', true, false);
+      sinon.assert.calledOnceWithExactly(setText, 'color: green;\n  background: blue;', true);
+    });
+
+    it('omits leading and trailing newlines when disabling a CSSNestedDeclarations property', async () => {
+      const style = createNestedDeclarationsStyle();
+      const setText = sinon.stub(style, 'setText').resolves(true);
+      await style.allProperties()[0].setDisabled(true);
+      sinon.assert.calledOnceWithExactly(setText, '/* color: red; */\n  background: blue;', true);
+    });
+
+    it('preserves multiline indentation when editing a regular rule', async () => {
+      const style = createStyle({
+        cssText: '\n    width: 50px;\n  ',
+        range: {startLine: 4, startColumn: 12, endLine: 6, endColumn: 2},
+        cssProperties: [
+          {
+            name: 'width',
+            value: '50px',
+            text: 'width: 50px;',
+            range: {startLine: 5, startColumn: 4, endLine: 5, endColumn: 16},
+          },
+        ],
+      });
+      const setText = sinon.stub(style, 'setText').resolves(true);
+      await style.allProperties()[0].setText('width: 60px;', true, false);
+      sinon.assert.calledOnceWithExactly(setText, '\n    width: 60px;\n  ', true);
+    });
+
+    it('adds leading and trailing newlines when editing an empty rule', async () => {
+      const style = createStyle({
+        cssText: '',
+        range: {startLine: 0, startColumn: 8, endLine: 0, endColumn: 8},
+        cssProperties: [],
+      });
+      const setText = sinon.stub(style, 'setText').resolves(true);
+      await style.newBlankProperty().setText('color: red;', true, false);
+      sinon.assert.calledOnceWithExactly(setText, '\n    color: red;\n', true);
+    });
   });
 });

@@ -528,7 +528,7 @@ describe('IsolatedFileSystemManager', () => {
       for (const fs of [...activeFileSystems]) {
         fs.reportRemoved();
       }
-      binding.dispose();
+      binding[Symbol.dispose]();
     });
 
     it('populates file system UISourceCodes across projects with revisions', async () => {

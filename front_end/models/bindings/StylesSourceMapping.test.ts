@@ -149,7 +149,7 @@ describe('StylesSourceMapping', () => {
 
     // Restore stubs
     syncStub.restore();
-    project.dispose();
+    project[Symbol.dispose]();
   });
 
   it('marks UISourceCode as having synthesized sourceURL if header hasSourceURL', async () => {
@@ -585,7 +585,7 @@ describe('StylesSourceMapping', () => {
     assert.isFalse(networkUISourceCode.workingCopyIsPageDriven());
     assert.strictEqual(fileSystemUiSourceCode.workingCopy(), 'body {\n    color: teal;\n}\n');
 
-    project.dispose();
+    project[Symbol.dispose]();
   });
 
   it('keeps multi-header StyleFiles with a sourceURL sheet page-driven and skips cross-header sync', async () => {

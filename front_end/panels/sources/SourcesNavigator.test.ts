@@ -1794,7 +1794,7 @@ describe('FilesNavigatorView', () => {
       if (sourcesPanel) {
         window.removeEventListener('beforeunload', sourcesPanel.handleBeforeUnload, true);
       }
-      fileSystemWorkspaceBinding?.dispose();
+      fileSystemWorkspaceBinding?.[Symbol.dispose]();
       for (const actionId of debuggerActionIds) {
         UI.ActionRegistration.maybeRemoveActionExtension(actionId);
       }
@@ -1893,6 +1893,44 @@ describe('OverridesNavigatorView', () => {
 
     const disabledOverridesNode = getTreeOutline(navigatorView).rootElement().children()[0];
     assert.isFalse(disabledOverridesNode.listItemElement.classList.contains('has-mapped-files'));
+
+    project.removeProject();
+  });
+
+  it('ignores overrides updates while hidden and reconciles project state on re-show', async () => {
+    const {project} = createFileSystemUISourceCode({
+      url: urlString`file:///home/workspace/overrides/.headers`,
+      mimeType: 'text/plain',
+      fileSystemPath: 'file:///home/workspace/overrides',
+      type: Persistence.PlatformFileSystem.PlatformFileSystemType.OVERRIDES,
+      universe: backend.universe,
+    });
+    const networkPersistenceManager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
+
+    const overridesNavigatorView = Sources.SourcesNavigator.OverridesNavigatorView.instance({forceNew: true});
+    renderElementIntoDOM(overridesNavigatorView, {includeCommonStyles: true});
+    await overridesNavigatorView.updateComplete;
+    const navigatorView =
+        overridesNavigatorView.children().find(child => child instanceof Sources.NavigatorView.NavigatorView);
+    assert.exists(navigatorView);
+    await navigatorView.updateComplete;
+    assert.isNotEmpty(getTreeOutline(navigatorView).rootElement().children());
+
+    // Hide the view and clear the overrides project while keeping it in the workspace.
+    const resetSpy = sinon.spy(navigatorView, 'reset');
+    overridesNavigatorView.detach();
+    const projectChangedPromise =
+        networkPersistenceManager.once(Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED);
+    await networkPersistenceManager.setProject(null);
+    await projectChangedPromise;
+    sinon.assert.notCalled(resetSpy);
+
+    // Re-showing reconciles the project change and clears the stale project node.
+    renderElementIntoDOM(overridesNavigatorView, {allowMultipleChildren: true});
+    await overridesNavigatorView.updateComplete;
+    await navigatorView.updateComplete;
+    sinon.assert.calledOnce(resetSpy);
+    assert.isEmpty(getTreeOutline(navigatorView).rootElement().children());
 
     project.removeProject();
   });

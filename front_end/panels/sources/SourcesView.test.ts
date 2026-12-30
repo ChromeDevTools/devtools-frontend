@@ -510,7 +510,7 @@ describe('SourcesView', () => {
       sourcesPanel.detach();
       UI.InspectorView.InspectorView.instance().detach();
       UI.InspectorView.InspectorView.removeInstance();
-      fileSystemWorkspaceBinding.dispose();
+      fileSystemWorkspaceBinding[Symbol.dispose]();
       UI.Context.Context.instance().setFlavor(SDK.Target.Target, null);
       await UI.Widget.Widget.allUpdatesComplete;
     }

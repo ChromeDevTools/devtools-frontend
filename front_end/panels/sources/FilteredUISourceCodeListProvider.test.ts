@@ -201,7 +201,7 @@ describe('FilteredUISourceCodeListProvider', () => {
 
     bindingStub.restore();
     workspace.removeProject(networkProject);
-    fileSystemProject.dispose();
+    fileSystemProject[Symbol.dispose]();
   });
 
   it('prioritizes file system files over network files in sorting', () => {
@@ -237,7 +237,7 @@ describe('FilteredUISourceCodeListProvider', () => {
     assert.isBelow(networkScore, 1_000_000, 'Network score should not include the 1_000_000 bonus');
 
     workspace.removeProject(networkProject);
-    fileSystemProject.dispose();
+    fileSystemProject[Symbol.dispose]();
   });
 
   describe('renderItem', () => {
@@ -354,7 +354,7 @@ describe('FilteredUISourceCodeListProvider', () => {
       assert.isNotNull(tagElement);
       assert.strictEqual(tagElement?.textContent, 'Workspace');
 
-      fileSystemProject.dispose();
+      fileSystemProject[Symbol.dispose]();
     });
 
     it('renders items with grid layout, highlights, ignore-listed state, and workspace tag', async () => {
@@ -375,7 +375,7 @@ describe('FilteredUISourceCodeListProvider', () => {
       registerTestTeardown(() => {
         listProvider.detach();
         ignoredProject.removeProject();
-        fileSystemProject.dispose();
+        fileSystemProject[Symbol.dispose]();
       });
 
       const container = document.createElement('div');

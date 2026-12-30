@@ -620,7 +620,7 @@ describe('Automapping', () => {
     assert.strictEqual(bindings[1].fileSystem, fileSystemSourceCode);
 
     // 5. Remove the file system.
-    fileSystemProject.dispose();
+    fileSystemProject[Symbol.dispose]();
 
     // Wait for binding to be removed again.
     await waitForBinding(removedBindings, 2);

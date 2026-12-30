@@ -136,7 +136,7 @@ describe('PersistenceImpl', () => {
     // We should only have one breakpoint location: the one on the network.
     assertBreakLocationUiSourceCodes([networkUiSourceCode]);
 
-    project.dispose();
+    project[Symbol.dispose]();
 
     assertBreakLocationUiSourceCodes([networkUiSourceCode]);
   });
@@ -190,7 +190,7 @@ describe('PersistenceImpl', () => {
        await moveResponse;
 
        assertBreakLocationUiSourceCodes([networkUiSourceCode, fileSystemUiSourceCode]);
-       project.dispose();
+       project[Symbol.dispose]();
      });
 
   // Replaces web test: http/tests/devtools/persistence/automapping-bind-committed-network-sourcecode.js
@@ -406,6 +406,6 @@ describe('PersistenceImpl', () => {
     networkUISourceCode.setWorkingCopy('window.foo = "user-edit";\n');
     assert.strictEqual(fileSystemUISourceCode.workingCopy(), 'window.foo = "user-edit";\n');
 
-    project.dispose();
+    project[Symbol.dispose]();
   });
 });

@@ -1170,7 +1170,7 @@ describe('BreakpointManager', () => {
       assert.strictEqual(resolvedBreakpointLine, reloadedBoundLocations[0].uiLocation.lineNumber);
       assert.strictEqual(0, reloadedBoundLocations[0].uiLocation.columnNumber);
 
-      project.dispose();
+      project[Symbol.dispose]();
     }
 
     it('can restore breakpoints in scripts', async () => {
@@ -1823,7 +1823,7 @@ describe('BreakpointManager', () => {
 
     // Remove the file system project.
     const bindingRemovedPromise = persistence.once(Persistence.Persistence.Events.BindingRemoved);
-    project.dispose();
+    project[Symbol.dispose]();
     // Make sure the binding is removed.
     await bindingRemovedPromise;
 

@@ -314,7 +314,7 @@ describe('FileSystemWorkspaceBinding', () => {
         assert.strictEqual(workspace.uiSourceCodeForURL(fileURL), uiSourceCode);
       } finally {
         removeFileSystem();
-        binding.dispose();
+        binding[Symbol.dispose]();
         manager[Symbol.dispose]();
       }
     });
@@ -343,7 +343,7 @@ describe('FileSystemWorkspaceBinding', () => {
                          ['app.js' as Platform.DevToolsPath.EncodedPathString]);
       } finally {
         removeFileSystem();
-        binding.dispose();
+        binding[Symbol.dispose]();
         manager[Symbol.dispose]();
       }
     });
@@ -363,7 +363,7 @@ describe('FileSystemWorkspaceBinding', () => {
         assert.lengthOf(workspace.projectsForType(Workspace.Workspace.projectTypes.FileSystem), 0);
         assert.isNull(workspace.uiSourceCodeForURL(fileURL));
       } finally {
-        binding.dispose();
+        binding[Symbol.dispose]();
         manager[Symbol.dispose]();
       }
     });

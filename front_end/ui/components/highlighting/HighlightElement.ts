@@ -92,3 +92,9 @@ function sortAndMergeRanges(ranges: TextUtils.TextRange.SourceRange[]): TextUtil
 }
 
 customElements.define('devtools-highlight', HighlightElement);
+
+declare global {
+  interface HTMLElementTagNameMap {
+    'devtools-highlight': HighlightElement;
+  }
+}

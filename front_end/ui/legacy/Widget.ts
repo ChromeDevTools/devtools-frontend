@@ -538,6 +538,12 @@ export class WidgetElement<WidgetT extends AnyWidget> extends HTMLElement {
 
 customElements.define('devtools-widget', WidgetElement);
 
+declare global {
+  interface HTMLElementTagNameMap {
+    'devtools-widget': WidgetElement<AnyWidget>;
+  }
+}
+
 export class WidgetDirective extends Lit.Directive.Directive {
   #partType: Lit.Directive.PartType;
   #lastWidgetClass?: unknown;

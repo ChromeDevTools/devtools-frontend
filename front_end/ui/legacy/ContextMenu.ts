@@ -1157,6 +1157,12 @@ export class MenuButton extends HTMLElement {
 customElements.define('devtools-menu-button', MenuButton);
 /* eslint-enable @devtools/no-lit-render-outside-of-view */
 
+declare global {
+  interface HTMLElementTagNameMap {
+    'devtools-menu-button': MenuButton;
+  }
+}
+
 export interface Provider<T> {
   /**
    * Appends menu items to the `contextMenu` for the given `target` object.

@@ -303,6 +303,12 @@ export class NamedBitSetFilterUIElement extends HTMLElement {
 
 customElements.define('devtools-named-bit-set-filter', NamedBitSetFilterUIElement);
 
+declare global {
+  interface HTMLElementTagNameMap {
+    'devtools-named-bit-set-filter': NamedBitSetFilterUIElement;
+  }
+}
+
 export class NamedBitSetFilterUI extends Common.ObjectWrapper.ObjectWrapper<FilterUIEventTypes> implements FilterUI {
   private readonly filtersElement: HTMLDivElement;
   private readonly typeFilterElementTypeNames = new WeakMap<HTMLElement, string>();

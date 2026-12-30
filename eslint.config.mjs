@@ -720,6 +720,7 @@ export default defineConfig([
       '@devtools/enforce-ui-strings-as-const': 'error',
       '@devtools/no-new-lit-element-components': 'error',
       '@devtools/enforce-custom-element-prefix': 'error',
+      '@devtools/enforce-custom-element-tag-name-map': 'error',
 
       // Lit recommended
       'lit/attribute-value-entities': 'error',
@@ -910,6 +911,7 @@ export default defineConfig([
       '@devtools/jslog-context-list': 'off',
       '@devtools/enforce-custom-element-definitions-location': 'off',
       '@devtools/enforce-custom-element-prefix': 'off',
+      '@devtools/enforce-custom-element-tag-name-map': 'off',
     },
 
     settings: {

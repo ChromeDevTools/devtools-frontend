@@ -32,7 +32,7 @@ const flags = yargs(hideBin(process.argv))
       default: false,
       describe: 'Print progress and per-project timings.',
     })
-    .usage('$0 [<files...>]', 'Run type-aware ESLint rules against build tsconfigs', yargs => {
+    .usage('$0 [<files...>]', 'Run type-aware ESLint rules and lit-analyzer against build tsconfigs', yargs => {
       return yargs.positional('files', {
         describe: 'Optional file(s) or directories to restrict linting.',
         type: 'string',

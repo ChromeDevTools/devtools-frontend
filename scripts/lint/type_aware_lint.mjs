@@ -20,6 +20,23 @@ export const TIER_A_OVERRIDES = new Set([
   '@typescript-eslint/naming-convention',
 ]);
 
+// Keep in sync with `LIT_ANALYZER_EXCLUDED_FOLDERS` in
+// `scripts/lint/run_lint_check.mjs` until `litanalyzer.mjs` is removed.
+export const LIT_ANALYZER_EXCLUDED_FOLDERS = [
+  'front_end/core',
+  'front_end/foundation',
+  'front_end/legacy_test_runner',
+  'front_end/models',
+  'front_end/services',
+  'front_end/testing',
+  'front_end/third_party',
+];
+
+const LIT_REFERENCE_PREFIXES = [
+  'front_end/ui/lit/',
+  'front_end/third_party/lit/',
+];
+
 const MAX_DEFAULT_JOBS = 8;
 const BYTES_PER_WORKER = 3 * 1024 ** 3;
 
@@ -98,6 +115,82 @@ function isDeclarationFile(fileName) {
   return fileName.endsWith('.d.ts') || fileName.endsWith('.d.mts') || fileName.endsWith('.d.cts');
 }
 
+/**
+ * Returns whether a file should be analyzed by `lit-analyzer`, matching the
+ * front-end scope used by `scripts/lint/run_lint_check.mjs`.
+ * @param {string} filePath
+ * @param {string} rootDir
+ * @returns {boolean}
+ */
+export function isLitAnalyzerFile(filePath, rootDir) {
+  if (isDeclarationFile(filePath)) {
+    return false;
+  }
+  const rel = path.relative(rootDir, filePath).replaceAll('\\', '/');
+  if (!rel.startsWith('front_end/')) {
+    return false;
+  }
+  if (rel.endsWith('.test.ts') || rel.endsWith('.test.api.ts') || rel.endsWith('.docs.ts')) {
+    return false;
+  }
+  return !LIT_ANALYZER_EXCLUDED_FOLDERS.some(folder => rel === folder || rel.startsWith(`${folder}/`));
+}
+
+/**
+ * Returns whether a parsed tsconfig directly references `front_end/ui/lit` or
+ * `front_end/third_party/lit`.
+ * @param {{references?: Array<{path?: string}>}} parsed
+ * @param {string} tsconfigPath
+ * @param {string[]} generatedDirs
+ * @returns {boolean}
+ */
+export function referencesLit(parsed, tsconfigPath, generatedDirs) {
+  if (!Array.isArray(parsed.references) || parsed.references.length === 0) {
+    return false;
+  }
+  const tsconfigDir = path.dirname(tsconfigPath);
+  for (const ref of parsed.references) {
+    if (typeof ref?.path !== 'string') {
+      continue;
+    }
+    const absRef = path.resolve(tsconfigDir, ref.path);
+    if (generatedDirs.length > 0) {
+      for (const dir of generatedDirs) {
+        const rel = path.relative(dir, absRef).replaceAll('\\', '/');
+        if (LIT_REFERENCE_PREFIXES.some(prefix => rel.startsWith(prefix))) {
+          return true;
+        }
+      }
+    } else {
+      const normalized = absRef.replaceAll('\\', '/');
+      if (LIT_REFERENCE_PREFIXES.some(prefix => normalized.includes(`/${prefix}`))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Reads `ts-lit-plugin` rule configuration from `front_end/tsconfig.json`.
+ * @param {string} rootDir
+ * @returns {Record<string, unknown>}
+ */
+export function loadLitAnalyzerRules(rootDir) {
+  const configPath = path.join(rootDir, 'front_end', 'tsconfig.json');
+  const {config, error} = ts.readConfigFile(configPath, ts.sys.readFile);
+  if (error) {
+    const message = ts.flattenDiagnosticMessageText(error.messageText, '\n');
+    throw new Error(`Failed to read ${configPath}: ${message}`);
+  }
+  const plugins = config?.compilerOptions?.plugins;
+  const tsLitPlugin = Array.isArray(plugins) ? plugins.find(plugin => plugin?.name === 'ts-lit-plugin') : undefined;
+  if (!tsLitPlugin || typeof tsLitPlugin.rules !== 'object' || tsLitPlugin.rules === null) {
+    throw new Error(`Failed to find ts-lit-plugin options in ${configPath}`);
+  }
+  return tsLitPlugin.rules;
+}
+
 function getGeneratedDirsForTsconfig(parsed, tsconfigPath, resolvedRoot, resolvedGenDir) {
   const dirs = [];
   if (resolvedGenDir) {
@@ -130,7 +223,11 @@ function getGeneratedDirsForTsconfig(parsed, tsconfigPath, resolvedRoot, resolve
  *   targetPaths?: string[],
  *   genDir?: string,
  * }} options
- * @returns {Promise<{projects: Array<{tsconfigPath: string, files: string[]}>, totalFiles: number}>}
+ * @returns {Promise<{
+ *   projects: Array<{tsconfigPath: string, files: string[], litFiles: string[]}>,
+ *   totalFiles: number,
+ *   totalLitFiles: number,
+ * }>}
  */
 export async function planProjects({tsconfigPaths, rootDir, isIgnored, targetPaths = [], genDir}) {
   const resolvedRoot = path.resolve(rootDir);
@@ -139,6 +236,7 @@ export async function planProjects({tsconfigPaths, rootDir, isIgnored, targetPat
   const seenFiles = new Set();
   const projects = [];
   let totalFiles = 0;
+  let totalLitFiles = 0;
 
   for (const tsconfigPath of tsconfigPaths) {
     const parsed = JSON.parse(fs.readFileSync(tsconfigPath, 'utf-8'));
@@ -164,12 +262,16 @@ export async function planProjects({tsconfigPaths, rootDir, isIgnored, targetPat
     }
 
     if (projectFiles.length > 0) {
-      projects.push({tsconfigPath, files: projectFiles});
+      const litFiles = referencesLit(parsed, tsconfigPath, generatedDirs)
+          ? projectFiles.filter(filePath => isLitAnalyzerFile(filePath, resolvedRoot))
+          : [];
+      projects.push({tsconfigPath, files: projectFiles, litFiles});
       totalFiles += projectFiles.length;
+      totalLitFiles += litFiles.length;
     }
   }
 
-  return {projects, totalFiles};
+  return {projects, totalFiles, totalLitFiles};
 }
 
 /**
@@ -311,13 +413,17 @@ export function loadTsconfigPaths(tsconfigsListPath) {
   return entries.map(entry => path.resolve(listDir, entry));
 }
 
-async function runWorkerPool(projects, {rootDir, typeAwareRules, jobs, verbose}) {
+async function runWorkerPool(projects, {rootDir, typeAwareRules, litAnalyzerRules, jobs, verbose}) {
   const workerUrl = new URL('./type_aware_lint_worker.mjs', import.meta.url);
   const workerCount = Math.min(Math.floor(jobs), projects.length);
   if (!Number.isFinite(workerCount) || workerCount <= 0) {
     return {results: [], errors: []};
   }
-  const queue = [...projects].sort((a, b) => b.files.length - a.files.length);
+  // Schedule Lit-analyzed projects earlier because they also run lit-analyzer
+  // and parse project .d.ts files fresh.
+  const queue = [...projects].sort(
+      (a, b) => (b.files.length + b.litFiles.length * 4) - (a.files.length + a.litFiles.length * 4),
+  );
   let nextIndex = 0;
   let completed = 0;
   const allResults = [];
@@ -335,7 +441,7 @@ async function runWorkerPool(projects, {rootDir, typeAwareRules, jobs, verbose})
 
     for (let i = 0; i < workerCount; i++) {
       const worker = new Worker(workerUrl, {
-        workerData: {rootDir, typeAwareRules},
+        workerData: {rootDir, typeAwareRules, litAnalyzerRules},
       });
       let currentProject = null;
       let doneSent = false;
@@ -345,7 +451,12 @@ async function runWorkerPool(projects, {rootDir, typeAwareRules, jobs, verbose})
       const dispatchNext = () => {
         if (nextIndex < queue.length) {
           currentProject = queue[nextIndex++];
-          worker.postMessage({type: 'lint', tsconfigPath: currentProject.tsconfigPath, files: currentProject.files});
+          worker.postMessage({
+            type: 'lint',
+            tsconfigPath: currentProject.tsconfigPath,
+            files: currentProject.files,
+            litFiles: currentProject.litFiles,
+          });
         } else {
           currentProject = null;
           doneSent = true;
@@ -401,7 +512,8 @@ async function runWorkerPool(projects, {rootDir, typeAwareRules, jobs, verbose})
 }
 
 /**
- * Runs tier B (type-aware) ESLint rules across the build's tsconfigs.
+ * Runs tier B (type-aware) ESLint rules and `lit-analyzer` across the build's
+ * tsconfigs.
  * @param {string[]} targetPaths
  * @param {{
  *   tsconfigs: string | string[],
@@ -409,12 +521,20 @@ async function runWorkerPool(projects, {rootDir, typeAwareRules, jobs, verbose})
  *   jobs?: number,
  *   verbose?: boolean,
  *   rootDir?: string,
+ *   litAnalyzerRules?: Record<string, unknown> | null,
  * }} options
- * @returns {Promise<{status: boolean, output: string, totalFiles: number, projectCount: number, failureCount: number}>}
+ * @returns {Promise<{
+ *   status: boolean,
+ *   output: string,
+ *   totalFiles: number,
+ *   totalLitFiles: number,
+ *   projectCount: number,
+ *   failureCount: number,
+ * }>}
  */
 export async function runTypeAwareLint(
     targetPaths,
-    {tsconfigs, genDir, jobs, verbose = false, rootDir = devtoolsRootPath()},
+    {tsconfigs, genDir, jobs, verbose = false, rootDir = devtoolsRootPath(), litAnalyzerRules},
 ) {
   const startTime = performance.now();
   const tsconfigPaths = typeof tsconfigs === 'string'
@@ -426,7 +546,7 @@ export async function runTypeAwareLint(
   const typeAwareRules = [...getTypeAwareRules(eslintConfig)];
 
   const eslint = new ESLint({cwd: rootDir});
-  const {projects, totalFiles} = await planProjects({
+  const {projects, totalFiles, totalLitFiles} = await planProjects({
     tsconfigPaths,
     rootDir,
     isIgnored: filePath => eslint.isPathIgnored(filePath),
@@ -440,17 +560,23 @@ export async function runTypeAwareLint(
         status: false,
         output: '[type-aware-lint]: No TypeScript projects found to lint.',
         totalFiles: 0,
+        totalLitFiles: 0,
         projectCount: 0,
         failureCount: 1,
       };
     }
-    return {status: true, output: '', totalFiles: 0, projectCount: 0, failureCount: 0};
+    return {status: true, output: '', totalFiles: 0, totalLitFiles: 0, projectCount: 0, failureCount: 0};
   }
+
+  const resolvedLitRules =
+      litAnalyzerRules !== undefined ? litAnalyzerRules : (totalLitFiles > 0 ? loadLitAnalyzerRules(rootDir) : null);
+  const analyzedLitFiles = resolvedLitRules ? totalLitFiles : 0;
 
   const workerCount = normalizeJobs(jobs);
   if (verbose) {
+    const litSuffix = analyzedLitFiles > 0 ? ` (${analyzedLitFiles} with lit-analyzer)` : '';
     console.log(
-        `[type-aware-lint]: Linting ${totalFiles} files across ${projects.length} projects with ${
+        `[type-aware-lint]: Linting ${totalFiles} files${litSuffix} across ${projects.length} projects with ${
             Math.min(workerCount, projects.length)} workers`,
     );
   }
@@ -458,6 +584,7 @@ export async function runTypeAwareLint(
   const {results, errors} = await runWorkerPool(projects, {
     rootDir,
     typeAwareRules,
+    litAnalyzerRules: resolvedLitRules,
     jobs: workerCount,
     verbose,
   });
@@ -490,9 +617,10 @@ export async function runTypeAwareLint(
   const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
   const fileLabel = totalFiles === 1 ? 'file' : 'files';
   const projectLabel = projects.length === 1 ? 'project' : 'projects';
+  const litSummary = analyzedLitFiles > 0 ? ` (${analyzedLitFiles} with lit-analyzer)` : '';
   messages.push(
-      `[type-aware-lint]: Checked ${totalFiles} ${fileLabel} across ${projects.length} ${projectLabel} in ${
-          elapsedSec}s.`,
+      `[type-aware-lint]: Checked ${totalFiles} ${fileLabel}${litSummary} across ${projects.length} ${
+          projectLabel} in ${elapsedSec}s.`,
   );
 
   const findingCount = cleanedResults.reduce((sum, r) => sum + r.errorCount + r.warningCount, 0);
@@ -501,6 +629,7 @@ export async function runTypeAwareLint(
     status: failureCount === 0,
     output: messages.join('\n'),
     totalFiles,
+    totalLitFiles: analyzedLitFiles,
     projectCount: projects.length,
     failureCount,
   };

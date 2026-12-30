@@ -12,14 +12,17 @@ import * as path from 'node:path';
 import {
   computeDefaultJobs,
   getTypeAwareRules,
+  isLitAnalyzerFile,
+  loadLitAnalyzerRules,
   loadTsconfigPaths,
   normalizeJobs,
   planProjects,
+  referencesLit,
   runTypeAwareLint,
   suppressFixableCounts,
   writeIsolatedScriptTestOutput,
 } from '../type_aware_lint.mjs';
-import {createProgramLoader} from '../type_aware_lint_worker.mjs';
+import {createProgramLoader, mergeLintResults} from '../type_aware_lint_worker.mjs';
 
 const GiB = 1024 ** 3;
 
@@ -157,6 +160,7 @@ describe('type_aware_lint', () => {
         });
 
         assert.strictEqual(plan.totalFiles, 4);
+        assert.strictEqual(plan.totalLitFiles, 0);
         assert.deepEqual(plan.projects, [
           {
             tsconfigPath: ws.tsconfigA,
@@ -165,12 +169,14 @@ describe('type_aware_lint', () => {
               path.join(ws.repoRoot, 'front_end', 'a', 'bar.ts'),
               path.join(ws.repoRoot, 'front_end', 'global.d.ts'),
             ],
+            litFiles: [],
           },
           {
             tsconfigPath: ws.tsconfigB,
             files: [
               path.join(ws.repoRoot, 'front_end', 'b', 'baz.ts'),
             ],
+            litFiles: [],
           },
         ]);
       });
@@ -189,6 +195,7 @@ describe('type_aware_lint', () => {
           {
             tsconfigPath: ws.tsconfigA,
             files: [fooFile],
+            litFiles: [],
           },
         ]);
       });
@@ -206,6 +213,7 @@ describe('type_aware_lint', () => {
           {
             tsconfigPath: ws.tsconfigB,
             files: [path.join(ws.repoRoot, 'front_end', 'b', 'baz.ts')],
+            litFiles: [],
           },
         ]);
       });
@@ -269,6 +277,7 @@ describe('type_aware_lint', () => {
           {
             tsconfigPath: gnTsconfig,
             files: [path.join(repoRoot, 'front_end', 'mod', 'app.ts')],
+            litFiles: [],
           },
         ]);
       });
@@ -299,6 +308,7 @@ describe('type_aware_lint', () => {
           {
             tsconfigPath: noRootDirsTsconfig,
             files: [path.join(repoRoot, 'front_end', 'mod', 'app.ts')],
+            litFiles: [],
           },
         ]);
       });
@@ -330,9 +340,199 @@ describe('type_aware_lint', () => {
           {
             tsconfigPath: handwrittenTsconfig,
             files: [path.join(repoRoot, 'front_end', 'mod', 'app.ts')],
+            litFiles: [],
           },
         ]);
       });
+    });
+
+    describe('lit-analyzer selection', () => {
+      it('identifies eligible front_end source files and excludes tests, docs, d.ts, and excluded folders', () => {
+        const root = path.resolve('/repo');
+        assert.isTrue(isLitAnalyzerFile(path.join(root, 'front_end', 'panels', 'changes', 'View.ts'), root));
+        assert.isTrue(isLitAnalyzerFile(path.join(root, 'front_end', 'ui', 'kit', 'Icon.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'front_end', 'panels', 'changes', 'View.test.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'front_end', 'panels', 'changes', 'View.test.api.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'front_end', 'panels', 'changes', 'View.docs.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'front_end', 'panels', 'changes', 'types.d.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'front_end', 'core', 'common', 'Color.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'front_end', 'models', 'trace', 'Trace.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'front_end', 'testing', 'Helpers.ts'), root));
+        assert.isFalse(isLitAnalyzerFile(path.join(root, 'test', 'e2e', 'foo.ts'), root));
+      });
+
+      it('detects direct Lit references in standalone and Chromium-nested gen directories', () => {
+        const genDir = path.resolve('/chromium/out/Default/gen/third_party/devtools-frontend/src');
+        const panelTsconfig = path.join(genDir, 'front_end', 'panels', 'foo', 'foo-tsconfig.json');
+
+        assert.isTrue(referencesLit(
+            {references: [{path: '../../ui/lit/bundle-tsconfig.ref.json'}]},
+            panelTsconfig,
+            [genDir],
+            ));
+        assert.isTrue(referencesLit(
+            {references: [{path: '../../third_party/lit/bundle-tsconfig.ref.json'}]},
+            panelTsconfig,
+            [genDir],
+            ));
+        assert.isFalse(referencesLit(
+            {references: [{path: '../../core/common/common-tsconfig.ref.json'}]},
+            panelTsconfig,
+            [genDir],
+            ));
+        assert.isFalse(referencesLit({}, panelTsconfig, [genDir]));
+      });
+
+      it('populates litFiles only for Lit-referencing projects and eligible files', async () => {
+        const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-litplan-'));
+        try {
+          const repoRoot = path.join(tmpRoot, 'repo');
+          const genDir = path.join(repoRoot, 'out', 'Default', 'gen');
+          const panelGenDir = path.join(genDir, 'front_end', 'panels', 'demo');
+          fs.mkdirSync(panelGenDir, {recursive: true});
+
+          const litTsconfig = path.join(panelGenDir, 'demo-tsconfig.json');
+          fs.writeFileSync(
+              litTsconfig,
+              JSON.stringify({
+                references: [{path: '../../ui/lit/bundle-tsconfig.ref.json'}],
+                files: [
+                  '../../../../../../front_end/panels/demo/DemoView.ts',
+                  '../../../../../../front_end/panels/demo/DemoView.test.ts',
+                  '../../../../../../front_end/core/common/Color.ts',
+                ],
+              }),
+          );
+          const nonLitTsconfig = path.join(panelGenDir, 'plain-tsconfig.json');
+          fs.writeFileSync(
+              nonLitTsconfig,
+              JSON.stringify({
+                references: [{path: '../../core/common/common-tsconfig.ref.json'}],
+                files: ['../../../../../../front_end/panels/demo/PlainHelper.ts'],
+              }),
+          );
+
+          const plan = await planProjects({
+            tsconfigPaths: [litTsconfig, nonLitTsconfig],
+            rootDir: repoRoot,
+            genDir,
+            isIgnored: () => false,
+          });
+
+          assert.strictEqual(plan.totalFiles, 4);
+          assert.strictEqual(plan.totalLitFiles, 1);
+          assert.deepEqual(plan.projects[0].litFiles, [
+            path.join(repoRoot, 'front_end', 'panels', 'demo', 'DemoView.ts'),
+          ]);
+          assert.deepEqual(plan.projects[1].litFiles, []);
+        } finally {
+          fs.rmSync(tmpRoot, {recursive: true, force: true});
+        }
+      });
+    });
+  });
+
+  describe('loadLitAnalyzerRules', () => {
+    let tmpRoot: string;
+    let cfgPath: string;
+
+    beforeEach(() => {
+      tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'devtools-type-aware-lint-litcfg-'));
+      fs.mkdirSync(path.join(tmpRoot, 'front_end'), {recursive: true});
+      cfgPath = path.join(tmpRoot, 'front_end', 'tsconfig.json');
+    });
+
+    afterEach(() => {
+      fs.rmSync(tmpRoot, {recursive: true, force: true});
+    });
+
+    it('loads ts-lit-plugin rules from front_end/tsconfig.json', () => {
+      fs.writeFileSync(
+          cfgPath,
+          JSON.stringify({
+            compilerOptions: {
+              plugins: [{name: 'ts-lit-plugin', rules: {'no-unknown-tag-name': 'error'}}],
+            },
+          }),
+      );
+      assert.deepEqual(loadLitAnalyzerRules(tmpRoot), {'no-unknown-tag-name': 'error'});
+    });
+
+    it('throws when ts-lit-plugin is missing from front_end/tsconfig.json', () => {
+      fs.writeFileSync(cfgPath, JSON.stringify({compilerOptions: {plugins: []}}));
+      assert.throws(() => loadLitAnalyzerRules(tmpRoot), /ts-lit-plugin/);
+    });
+  });
+
+  describe('mergeLintResults', () => {
+    it('merges ESLint and lit-analyzer messages for the same file in position order', () => {
+      const merged = mergeLintResults(
+          [
+            {
+              filePath: '/repo/front_end/a.ts',
+              messages: [{ruleId: '@test/rule', severity: 2, message: 'eslint msg', line: 10, column: 1}],
+              errorCount: 1,
+              warningCount: 0,
+              usedDeprecatedRules: [],
+            },
+          ],
+          [
+            {
+              filePath: '/repo/front_end/a.ts',
+              messages:
+                  [{ruleId: 'lit-analyzer/no-unknown-tag-name', severity: 2, message: 'lit msg', line: 3, column: 5}],
+              errorCount: 1,
+              warningCount: 0,
+              usedDeprecatedRules: [],
+            },
+            {
+              filePath: '/repo/front_end/b.ts',
+              messages:
+                  [{ruleId: 'lit-analyzer/no-unclosed-tag', severity: 1, message: 'warn msg', line: 2, column: 1}],
+              errorCount: 0,
+              warningCount: 1,
+              usedDeprecatedRules: [],
+            },
+          ],
+      );
+
+      assert.lengthOf(merged, 2);
+      assert.strictEqual(merged[0].errorCount, 2);
+      assert.deepEqual(merged[0].messages.map(m => m.line), [3, 10]);
+      assert.strictEqual(merged[1].filePath, '/repo/front_end/b.ts');
+      assert.strictEqual(merged[1].warningCount, 1);
+    });
+
+    it('sorts file-level ESLint messages without line or column before positioned messages', () => {
+      const merged = mergeLintResults(
+          [
+            {
+              filePath: '/repo/front_end/a.ts',
+              messages: [
+                {ruleId: '@test/rule', severity: 2, message: 'positioned msg', line: 5, column: 2},
+                {ruleId: null, severity: 2, message: 'file-level msg'},
+              ],
+              errorCount: 2,
+              warningCount: 0,
+              usedDeprecatedRules: [],
+            },
+          ],
+          [
+            {
+              filePath: '/repo/front_end/a.ts',
+              messages:
+                  [{ruleId: 'lit-analyzer/no-unknown-tag-name', severity: 2, message: 'lit msg', line: 2, column: 1}],
+              errorCount: 1,
+              warningCount: 0,
+              usedDeprecatedRules: [],
+            },
+          ],
+      );
+
+      assert.deepEqual(
+          merged[0].messages.map(m => m.message),
+          ['file-level msg', 'lit msg', 'positioned msg'],
+      );
     });
   });
 
@@ -951,6 +1151,239 @@ describe('type_aware_lint', () => {
       } finally {
         ws.cleanup();
       }
+    });
+
+    describe('lit-analyzer integration', () => {
+      let ws: ReturnType<typeof createLintWorkspace>;
+      let feRoot: string;
+      let alphaTsconfig: string;
+      let betaTsconfig: string;
+
+      beforeEach(() => {
+        ws = createLintWorkspace();
+        feRoot = path.join(ws.repoRoot, 'front_end');
+        fs.mkdirSync(path.join(feRoot, 'ui', 'lit'), {recursive: true});
+        fs.mkdirSync(path.join(feRoot, 'ui', 'widgets'), {recursive: true});
+        fs.mkdirSync(path.join(feRoot, 'panels', 'alpha'), {recursive: true});
+        fs.mkdirSync(path.join(feRoot, 'panels', 'beta'), {recursive: true});
+
+        fs.mkdirSync(path.join(ws.genDir, 'front_end', 'ui', 'lit'), {recursive: true});
+        fs.mkdirSync(path.join(ws.genDir, 'front_end', 'ui', 'widgets'), {recursive: true});
+        fs.mkdirSync(path.join(ws.genDir, 'front_end', 'panels', 'alpha'), {recursive: true});
+        fs.mkdirSync(path.join(ws.genDir, 'front_end', 'panels', 'beta'), {recursive: true});
+
+        fs.writeFileSync(
+            path.join(feRoot, 'tsconfig.json'),
+            JSON.stringify({
+              compilerOptions: {
+                plugins: [
+                  {
+                    name: 'ts-lit-plugin',
+                    rules: {
+                      'no-missing-import': 'error',
+                      'no-unknown-tag-name': 'error',
+                      'no-unclosed-tag': 'error',
+                      'no-incompatible-type-binding': 'error',
+                    },
+                  },
+                ],
+              },
+            }),
+        );
+
+        // Minimal Lit helper library referenced as front_end/ui/lit.
+        fs.writeFileSync(
+            path.join(feRoot, 'ui', 'lit', 'lit.ts'),
+            'export function html(_s: TemplateStringsArray, ..._v: unknown[]): unknown { return null; }\n',
+        );
+        fs.writeFileSync(
+            path.join(ws.genDir, 'front_end', 'ui', 'lit', 'lit.d.ts'),
+            'export declare function html(s: TemplateStringsArray, ...v: unknown[]): unknown;\n',
+        );
+        fs.writeFileSync(
+            path.join(ws.genDir, 'front_end', 'ui', 'lit', 'bundle-tsconfig.ref.json'),
+            JSON.stringify({
+              compilerOptions: {
+                composite: true,
+                declaration: true,
+                emitDeclarationOnly: true,
+                rootDir: '../../../../../../front_end/ui/lit',
+                outDir: '.',
+                declarationDir: '.',
+              },
+              files: ['../../../../../../front_end/ui/lit/lit.ts'],
+            }),
+        );
+
+        // Cross-library custom element .d.ts with a branded nominal property type.
+        fs.writeFileSync(
+            path.join(feRoot, 'ui', 'widgets', 'Widget.ts'),
+            'declare const brand: unique symbol;\n' +
+                'export type BrandedUrl = string & {[brand]: true};\n' +
+                'export interface WidgetData { url: BrandedUrl; count: number; }\n' +
+                'export class DemoWidget extends HTMLElement { data?: WidgetData; }\n' +
+                'export class UnusedWidget extends HTMLElement { label?: string; }\n' +
+                'declare global { interface HTMLElementTagNameMap {\n' +
+                '  \'devtools-demo-widget\': DemoWidget;\n' +
+                '  \'devtools-unused-widget\': UnusedWidget;\n' +
+                '} }\n',
+        );
+        fs.writeFileSync(
+            path.join(ws.genDir, 'front_end', 'ui', 'widgets', 'Widget.d.ts'),
+            'declare const brand: unique symbol;\n' +
+                'export type BrandedUrl = string & {[brand]: true};\n' +
+                'export interface WidgetData { url: BrandedUrl; count: number; }\n' +
+                'export declare class DemoWidget extends HTMLElement { data?: WidgetData; }\n' +
+                'export declare class UnusedWidget extends HTMLElement { label?: string; }\n' +
+                'declare global { interface HTMLElementTagNameMap {\n' +
+                '  \'devtools-demo-widget\': DemoWidget;\n' +
+                '  \'devtools-unused-widget\': UnusedWidget;\n' +
+                '} }\n',
+        );
+        fs.writeFileSync(
+            path.join(ws.genDir, 'front_end', 'ui', 'widgets', 'widgets-tsconfig.ref.json'),
+            JSON.stringify({
+              compilerOptions: {
+                composite: true,
+                declaration: true,
+                emitDeclarationOnly: true,
+                rootDir: '../../../../../../front_end/ui/widgets',
+                outDir: '.',
+                declarationDir: '.',
+              },
+              files: ['../../../../../../front_end/ui/widgets/Widget.ts'],
+            }),
+        );
+
+        const commonOptions = {
+          target: 'ES2023',
+          module: 'esnext',
+          moduleResolution: 'bundler',
+          strict: true,
+          lib: ['es2023', 'dom'],
+          disableSourceOfProjectReferenceRedirect: true,
+          rootDirs: ['../../../../../..', '../../..'],
+        };
+        alphaTsconfig = path.join(ws.genDir, 'front_end', 'panels', 'alpha', 'alpha-tsconfig.json');
+        betaTsconfig = path.join(ws.genDir, 'front_end', 'panels', 'beta', 'beta-tsconfig.json');
+        fs.writeFileSync(
+            alphaTsconfig,
+            JSON.stringify({
+              compilerOptions: commonOptions,
+              files: ['../../../../../../front_end/panels/alpha/AlphaView.ts'],
+              references: [
+                {path: '../../ui/lit/bundle-tsconfig.ref.json'},
+                {path: '../../ui/widgets/widgets-tsconfig.ref.json'},
+              ],
+            }),
+        );
+        fs.writeFileSync(
+            betaTsconfig,
+            JSON.stringify({
+              compilerOptions: commonOptions,
+              files: ['../../../../../../front_end/panels/beta/BetaView.ts'],
+              references: [
+                {path: '../../ui/lit/bundle-tsconfig.ref.json'},
+                {path: '../../ui/widgets/widgets-tsconfig.ref.json'},
+              ],
+            }),
+        );
+      });
+
+      afterEach(() => {
+        ws.cleanup();
+      });
+
+      it('isolates cross-library .d.ts nominal types across Lit projects on a single worker', async () => {
+        const cleanViewCode = [
+          `import {html} from '../../ui/lit/lit.js';`,
+          `import '../../ui/widgets/Widget.js';`,
+          `import type {WidgetData} from '../../ui/widgets/Widget.js';`,
+          `export function renderClean(data: WidgetData) {`,
+          `  return html\`<devtools-demo-widget .data=\${data}></devtools-demo-widget>\`;`,
+          `}`,
+        ].join('\n');
+        fs.writeFileSync(path.join(feRoot, 'panels', 'alpha', 'AlphaView.ts'), cleanViewCode);
+        fs.writeFileSync(path.join(feRoot, 'panels', 'beta', 'BetaView.ts'), cleanViewCode);
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [alphaTsconfig, betaTsconfig],
+          genDir: ws.genDir,
+          jobs: 1,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isTrue(result.status, `Expected clean Lit run, got:\n${result.output}`);
+        assert.strictEqual(result.totalLitFiles, 2);
+      });
+
+      it('reports Lit template violations and missing imports alongside ESLint findings', async () => {
+        fs.writeFileSync(
+            path.join(feRoot, 'panels', 'alpha', 'AlphaView.ts'),
+            [
+              `import {html} from '../../ui/lit/lit.js';`,
+              `import type {DemoWidget} from '../../ui/widgets/Widget.js';`,
+              `export function renderMissingImport(_w?: DemoWidget) {`,
+              `  return html\`<devtools-demo-widget></devtools-demo-widget>\`;`,
+              `}`,
+            ].join('\n'),
+        );
+        fs.writeFileSync(
+            path.join(feRoot, 'panels', 'beta', 'BetaView.ts'),
+            [
+              `import {html} from '../../ui/lit/lit.js';`,
+              `import '../../ui/widgets/Widget.js';`,
+              `import type {UnusedWidget} from '../../ui/widgets/Widget.js';`,
+              `export const badNum: number = 1;`,
+              `export function renderBroken(_u?: UnusedWidget) {`,
+              `  return html\``,
+              `    <devtools-unknown-tag></devtools-unknown-tag>`,
+              `    <div>`,
+              `    <devtools-demo-widget .data=\${'wrong'}></devtools-demo-widget>`,
+              `  \`;`,
+              `}`,
+            ].join('\n'),
+        );
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [alphaTsconfig, betaTsconfig],
+          genDir: ws.genDir,
+          jobs: 1,
+          rootDir: ws.repoRoot,
+        });
+
+        assert.isFalse(result.status);
+        assert.include(result.output, 'lit-analyzer/no-unknown-tag-name');
+        assert.include(result.output, 'lit-analyzer/no-unclosed-tag');
+        assert.include(result.output, 'lit-analyzer/no-incompatible-type-binding');
+        assert.include(result.output, 'lit-analyzer/no-missing-import');
+        assert.include(result.output, 'side-effect import');
+        assert.include(result.output, 'number variable disallowed');
+      });
+
+      it('reports zero totalLitFiles and skips lit-analyzer when litAnalyzerRules is null', async () => {
+        fs.writeFileSync(
+            path.join(feRoot, 'panels', 'alpha', 'AlphaView.ts'),
+            [
+              `import {html} from '../../ui/lit/lit.js';`,
+              `export function renderUnknown() {`,
+              `  return html\`<devtools-unknown-tag></devtools-unknown-tag>\`;`,
+              `}`,
+            ].join('\n'),
+        );
+
+        const result = await runTypeAwareLint([], {
+          tsconfigs: [alphaTsconfig],
+          genDir: ws.genDir,
+          jobs: 1,
+          rootDir: ws.repoRoot,
+          litAnalyzerRules: null,
+        });
+
+        assert.isTrue(result.status);
+        assert.strictEqual(result.totalLitFiles, 0);
+        assert.notInclude(result.output, 'with lit-analyzer');
+      });
     });
   });
 });

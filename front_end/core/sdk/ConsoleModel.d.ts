@@ -101,6 +101,7 @@ export declare class ConsoleMessage {
     isGroupMessage(): boolean;
     isGroupStartMessage(): boolean;
     isErrorOrWarning(): boolean;
+    isFetchOrXhr4xx(): boolean;
     isGroupable(): boolean;
     groupCategoryKey(): string;
     isEqual(msg: ConsoleMessage | null): boolean;

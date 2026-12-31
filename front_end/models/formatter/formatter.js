@@ -34,12 +34,15 @@ var FormatterWorkerPool = class _FormatterWorkerPool {
     }
     return formatterWorkerPoolInstance;
   }
-  dispose() {
-    for (const task of this.#taskQueue) {
+  [Symbol.dispose]() {
+    const taskQueue = this.#taskQueue.splice(0);
+    const workerTasks = [...this.#workerTasks.entries()];
+    this.#workerTasks.clear();
+    for (const task of taskQueue) {
       console.error("rejecting task");
       task.errorCallback(new Event("Worker terminated"));
     }
-    for (const [worker, task] of this.#workerTasks.entries()) {
+    for (const [worker, task] of workerTasks) {
       task?.errorCallback(new Event("Worker terminated"));
       worker.terminate(
         /* immediately=*/
@@ -48,7 +51,7 @@ var FormatterWorkerPool = class _FormatterWorkerPool {
     }
   }
   static removeInstance() {
-    formatterWorkerPoolInstance?.dispose();
+    formatterWorkerPoolInstance?.[Symbol.dispose]();
     formatterWorkerPoolInstance = void 0;
   }
   #createWorker() {

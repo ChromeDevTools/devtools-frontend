@@ -35,8 +35,8 @@ var srgbOverlay_css_default = `/*
 
 .label {
   position: absolute;
-  bottom: 3px;
-  margin-right: 5px;
+  bottom: var(--sys-size-3);
+  margin-right: var(--sys-size-3);
   /* We want to show 50% white color in all themes since this is drawn over a color rectangle */
   color: color-mix(in srgb, var(--ref-palette-neutral100) 50%, transparent);
 }
@@ -45,7 +45,7 @@ var srgbOverlay_css_default = `/*
 
 // ../../front_end/ui/components/srgb_overlay/SrgbOverlay.ts
 var SRGB_LABEL_HEIGHT = 10;
-var SRGB_LABEL_BOTTOM = 3;
+var SRGB_LABEL_BOTTOM = 4;
 var SRGB_TEXT_UPPER_POINT_FROM_BOTTOM = SRGB_LABEL_HEIGHT + SRGB_LABEL_BOTTOM;
 var EPSILON = 1e-3;
 function isColorInSrgbGamut(hsv) {

@@ -27,7 +27,8 @@ var issueCounter_css_default = `/*
 
 :host {
   white-space: normal;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
 }
 
 /*# sourceURL=${import.meta.resolve("./issueCounter.css")} */`;
@@ -58,12 +59,6 @@ function getIssueKindIconName(issueKind) {
     case IssuesManager.Issue.IssueKind.IMPROVEMENT:
       return "issue-text-filled";
   }
-}
-function toIconGroup(iconName, sizeOverride) {
-  if (sizeOverride) {
-    return { iconName, iconWidth: sizeOverride, iconHeight: sizeOverride };
-  }
-  return { iconName };
 }
 var DisplayMode = /* @__PURE__ */ ((DisplayMode2) => {
   DisplayMode2["OMIT_EMPTY"] = "OmitEmpty";
@@ -177,20 +172,19 @@ var IssueCounter = class extends HTMLElement {
           return kind === mostImportant ? `${count}` : void 0;
       }
     };
-    const iconSize = "2ex";
     const accessibleName = this.#accessibleName ?? getIssueCountsEnumeration(this.#issuesManager, this.#displayMode !== "ShowAlways" /* SHOW_ALWAYS */);
     const data = {
       groups: [
         {
-          ...toIconGroup(getIssueKindIconName(IssuesManager.Issue.IssueKind.PAGE_ERROR), iconSize),
+          iconName: getIssueKindIconName(IssuesManager.Issue.IssueKind.PAGE_ERROR),
           text: countToString(IssuesManager.Issue.IssueKind.PAGE_ERROR, this.#counts[0])
         },
         {
-          ...toIconGroup(getIssueKindIconName(IssuesManager.Issue.IssueKind.BREAKING_CHANGE), iconSize),
+          iconName: getIssueKindIconName(IssuesManager.Issue.IssueKind.BREAKING_CHANGE),
           text: countToString(IssuesManager.Issue.IssueKind.BREAKING_CHANGE, this.#counts[1])
         },
         {
-          ...toIconGroup(getIssueKindIconName(IssuesManager.Issue.IssueKind.IMPROVEMENT), iconSize),
+          iconName: getIssueKindIconName(IssuesManager.Issue.IssueKind.IMPROVEMENT),
           text: countToString(IssuesManager.Issue.IssueKind.IMPROVEMENT, this.#counts[2])
         }
       ],

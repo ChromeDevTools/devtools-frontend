@@ -137,7 +137,8 @@ var iconButton_css_default = `/*
 
 :host {
   white-space: normal;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   margin-right: var(--sys-size-1);
   margin-left: var(--sys-size-1);
 }

@@ -68,6 +68,11 @@ export declare class NamedBitSetFilterUIElement extends HTMLElement {
     set options(options: NamedBitSetFilterUIOptions);
     getOrCreateNamedBitSetFilterUI(): NamedBitSetFilterUI;
 }
+declare global {
+    interface HTMLElementTagNameMap {
+        'devtools-named-bit-set-filter': NamedBitSetFilterUIElement;
+    }
+}
 export declare class NamedBitSetFilterUI extends Common.ObjectWrapper.ObjectWrapper<FilterUIEventTypes> implements FilterUI {
     private readonly filtersElement;
     private readonly typeFilterElementTypeNames;

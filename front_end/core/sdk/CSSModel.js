@@ -174,6 +174,9 @@ export class CSSModel extends SDKModel {
     static readableLayerName(text) {
         return text || '<anonymous>';
     }
+    static formatLayerName(layers) {
+        return layers.map(layer => CSSModel.readableLayerName(layer.text)).join('.');
+    }
     static trimSourceURL(text) {
         let sourceURLIndex = text.lastIndexOf('/*# sourceURL=');
         if (sourceURLIndex === -1) {

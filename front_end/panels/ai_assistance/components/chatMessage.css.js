@@ -11,6 +11,8 @@ export default `/*
 
 @scope to (devtools-widget > *) {
     .ai-assistance-feedback-row {
+      --suggestions-divider-offset: calc(var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2));
+
       font-family: var(--default-font-family);
       width: 100%;
       display: flex;
@@ -26,6 +28,7 @@ export default `/*
         align-items: center;
         gap: var(--sys-size-2);
         padding: var(--sys-size-4) 0;
+        margin-right: var(--suggestions-divider-offset);
         flex-shrink: 0;
       }
 
@@ -40,8 +43,8 @@ export default `/*
         align-items: center;
         flex: 1 1 var(--sys-size-26);
         min-width: 0;
-        margin-left: calc(-1 * (var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2)));
-        padding-left: calc(var(--sys-size-4) + var(--sys-size-1) + var(--sys-size-2));
+        margin-left: calc(-1 * var(--suggestions-divider-offset));
+        padding-left: var(--suggestions-divider-offset);
         mask-image: linear-gradient(to right, var(--ref-palette-neutral0) calc(100% - var(--sys-size-8)), transparent 100%);
 
         &::before {
@@ -82,7 +85,7 @@ export default `/*
       }
 
       .scroll-button-container.left {
-        left: 0;
+        left: var(--suggestions-divider-offset);
         background:
           linear-gradient(
             90deg,

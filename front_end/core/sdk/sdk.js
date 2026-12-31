@@ -16530,6 +16530,7 @@ __export(SDKSettings_exports, {
   avifFormatDisabledSettingDescriptor: () => avifFormatDisabledSettingDescriptor,
   breakpointsActiveSettingDescriptor: () => breakpointsActiveSettingDescriptor,
   cacheDisabledSettingDescriptor: () => cacheDisabledSettingDescriptor,
+  consoleShowsFetchAndXhr4xxErrorsSettingDescriptor: () => consoleShowsFetchAndXhr4xxErrorsSettingDescriptor,
   consoleUserActivationEvalSettingDescriptor: () => consoleUserActivationEvalSettingDescriptor,
   cpuPerformanceSettingDescriptor: () => cpuPerformanceSettingDescriptor,
   cpuPressureSettingDescriptor: () => cpuPressureSettingDescriptor,
@@ -25972,6 +25973,9 @@ var CSSModel = class _CSSModel extends SDKModel {
   static readableLayerName(text) {
     return text || "<anonymous>";
   }
+  static formatLayerName(layers) {
+    return layers.map((layer) => _CSSModel.readableLayerName(layer.text)).join(".");
+  }
   static trimSourceURL(text) {
     let sourceURLIndex = text.lastIndexOf("/*# sourceURL=");
     if (sourceURLIndex === -1) {
@@ -27290,7 +27294,7 @@ var OverlayModel = class _OverlayModel extends SDKModel {
   #showDebugBordersSetting;
   #showFPSCounterSetting;
   #showScrollBottleneckRectsSetting;
-  #registeredListeners = [];
+  #settingsDisposables;
   #showViewportSizeOnResize = true;
   #persistentHighlighter;
   #sourceOrderHighlighter;
@@ -27377,7 +27381,8 @@ var OverlayModel = class _OverlayModel extends SDKModel {
       }
     }));
     this.registerDeferred(() => {
-      Common17.EventTarget.removeEventListeners(this.#registeredListeners);
+      this.#settingsDisposables?.dispose();
+      this.#settingsDisposables = void 0;
     });
     this.#sourceOrderHighlighter = new SourceOrderHighlighter(this);
     this.#windowControls = new WindowControls(this.#domModel.cssModel());
@@ -27423,28 +27428,29 @@ var OverlayModel = class _OverlayModel extends SDKModel {
     return this.overlayAgent.invoke_hideHighlight();
   }
   async #wireAgentToSettings() {
-    this.#registeredListeners = [
-      this.#showPaintRectsSetting.addChangeListener(
-        () => this.overlayAgent.invoke_setShowPaintRects({ result: this.#showPaintRectsSetting.get() })
-      ),
-      this.#showLayoutShiftRegionsSetting.addChangeListener(
-        () => this.overlayAgent.invoke_setShowLayoutShiftRegions({ result: this.#showLayoutShiftRegionsSetting.get() })
-      ),
-      this.#showAdHighlightsSetting.addChangeListener(
-        () => this.overlayAgent.invoke_setShowAdHighlights({ show: this.#showAdHighlightsSetting.get() })
-      ),
-      this.#showDebugBordersSetting.addChangeListener(
-        () => this.overlayAgent.invoke_setShowDebugBorders({ show: this.#showDebugBordersSetting.get() })
-      ),
-      this.#showFPSCounterSetting.addChangeListener(
-        () => this.overlayAgent.invoke_setShowFPSCounter({ show: this.#showFPSCounterSetting.get() })
-      ),
-      this.#showScrollBottleneckRectsSetting.addChangeListener(
-        () => this.overlayAgent.invoke_setShowScrollBottleneckRects(
-          { show: this.#showScrollBottleneckRectsSetting.get() }
-        )
+    this.#settingsDisposables?.dispose();
+    const stack = new DisposableStack();
+    stack.use(this.#showPaintRectsSetting.addChangeListener(
+      () => this.overlayAgent.invoke_setShowPaintRects({ result: this.#showPaintRectsSetting.get() })
+    ));
+    stack.use(this.#showLayoutShiftRegionsSetting.addChangeListener(
+      () => this.overlayAgent.invoke_setShowLayoutShiftRegions({ result: this.#showLayoutShiftRegionsSetting.get() })
+    ));
+    stack.use(this.#showAdHighlightsSetting.addChangeListener(
+      () => this.overlayAgent.invoke_setShowAdHighlights({ show: this.#showAdHighlightsSetting.get() })
+    ));
+    stack.use(this.#showDebugBordersSetting.addChangeListener(
+      () => this.overlayAgent.invoke_setShowDebugBorders({ show: this.#showDebugBordersSetting.get() })
+    ));
+    stack.use(this.#showFPSCounterSetting.addChangeListener(
+      () => this.overlayAgent.invoke_setShowFPSCounter({ show: this.#showFPSCounterSetting.get() })
+    ));
+    stack.use(this.#showScrollBottleneckRectsSetting.addChangeListener(
+      () => this.overlayAgent.invoke_setShowScrollBottleneckRects(
+        { show: this.#showScrollBottleneckRectsSetting.get() }
       )
-    ];
+    ));
+    this.#settingsDisposables = stack;
     if (this.#showPaintRectsSetting.get()) {
       void this.overlayAgent.invoke_setShowPaintRects({ result: true });
     }
@@ -27473,7 +27479,8 @@ var OverlayModel = class _OverlayModel extends SDKModel {
     return this.#wireAgentToSettingsPromise;
   }
   async suspendModel() {
-    Common17.EventTarget.removeEventListeners(this.#registeredListeners);
+    this.#settingsDisposables?.dispose();
+    this.#settingsDisposables = void 0;
     await this.overlayAgent.invoke_disable();
   }
   async resumeModel() {
@@ -28726,6 +28733,12 @@ var cssSourceMapsEnabledSettingDescriptor = {
 };
 var preserveConsoleLogSettingDescriptor = {
   name: "preserve-console-log",
+  type: Common18.Settings.SettingType.BOOLEAN,
+  defaultValue: false,
+  storageType: Common18.Settings.SettingStorageType.SYNCED
+};
+var consoleShowsFetchAndXhr4xxErrorsSettingDescriptor = {
+  name: "console-shows-fetch-xhr-4xx-errors",
   type: Common18.Settings.SettingType.BOOLEAN,
   defaultValue: false,
   storageType: Common18.Settings.SettingStorageType.SYNCED
@@ -31524,6 +31537,7 @@ var ConsoleModel = class _ConsoleModel extends SDKModel {
   #messageByExceptionId = /* @__PURE__ */ new Map();
   #warnings = 0;
   #errors = 0;
+  #fetchAndXhr4xxErrors = 0;
   #violations = 0;
   #pageLoadSequenceNumber = 0;
   constructor(target) {
@@ -31797,7 +31811,11 @@ var ConsoleModel = class _ConsoleModel extends SDKModel {
         this.#warnings++;
         break;
       case Log.LogEntryLevel.Error:
-        this.#errors++;
+        if (msg.isFetchOrXhr4xx()) {
+          this.#fetchAndXhr4xxErrors++;
+        } else {
+          this.#errors++;
+        }
         break;
     }
   }
@@ -31830,11 +31848,15 @@ var ConsoleModel = class _ConsoleModel extends SDKModel {
     this.#messagesByTimestamp.clear();
     this.#messageByExceptionId.clear();
     this.#errors = 0;
+    this.#fetchAndXhr4xxErrors = 0;
     this.#warnings = 0;
     this.#violations = 0;
     this.dispatchEventToListeners("ConsoleCleared" /* ConsoleCleared */);
   }
   errors() {
+    if (this.target().targetManager().settings.resolve(consoleShowsFetchAndXhr4xxErrorsSettingDescriptor).get()) {
+      return this.#errors + this.#fetchAndXhr4xxErrors;
+    }
     return this.#errors;
   }
   static allErrors(targetManager) {
@@ -32063,6 +32085,9 @@ var ConsoleMessage = class _ConsoleMessage {
   }
   isErrorOrWarning() {
     return this.level === Log.LogEntryLevel.Warning || this.level === Log.LogEntryLevel.Error;
+  }
+  isFetchOrXhr4xx() {
+    return this.category === Log.LogEntryCategory.Fetch4xx || this.category === Log.LogEntryCategory.Xhr4xx;
   }
   isGroupable() {
     const isUngroupableError = this.level === Log.LogEntryLevel.Error && (this.source === Log.LogEntrySource.Javascript || this.source === Log.LogEntrySource.Network);

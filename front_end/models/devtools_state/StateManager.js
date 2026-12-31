@@ -8,11 +8,14 @@ import * as Common from '../../core/common/common.js';
  */
 export class StateManager extends Common.ObjectWrapper.ObjectWrapper {
     #providers;
-    #eventListeners;
+    #disposables = new DisposableStack();
     constructor(providers) {
         super();
         this.#providers = providers;
-        this.#eventListeners = providers.map(provider => provider.addEventListener("StateChanged" /* Events.STATE_CHANGED */, event => this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, event.data)));
+        for (const provider of providers) {
+            this.#disposables.use(provider);
+            this.#disposables.use(provider.addEventListener("StateChanged" /* Events.STATE_CHANGED */, event => this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, event.data)));
+        }
     }
     state(kind) {
         return this.allStates().find(state => state.kind === kind) ?? null;
@@ -34,10 +37,7 @@ export class StateManager extends Common.ObjectWrapper.ObjectWrapper {
         }
     }
     [Symbol.dispose]() {
-        Common.EventTarget.removeEventListeners(this.#eventListeners);
-        for (const provider of this.#providers) {
-            provider.dispose();
-        }
+        this.#disposables.dispose();
     }
 }
 //# sourceMappingURL=StateManager.js.map

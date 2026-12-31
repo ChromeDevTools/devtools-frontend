@@ -512,6 +512,7 @@ panels/common/StateChangesStatusBarPills.test.js
 panels/console/ConsoleContextSelector.test.js
 panels/console/ConsoleFormat.test.js
 panels/console/ConsoleInsightTeaser.test.js
+panels/console/ConsoleLinkifier.test.js
 panels/console/ConsolePanel.test.js
 panels/console/ConsolePinPane.test.js
 panels/console/ConsolePrompt.test.js
@@ -963,6 +964,7 @@ ui/legacy/ViewRegistration.test.js
 ui/legacy/Widget.test.js
 ui/legacy/components/color_picker/ColorFormatSpec.test.js
 ui/legacy/components/color_picker/ContrastDetails.test.js
+ui/legacy/components/color_picker/ContrastOverlay.test.js
 ui/legacy/components/color_picker/Spectrum.test.js
 ui/legacy/components/cookie_table/CookiesTable.test.js
 ui/legacy/components/data_grid/DataGrid.test.js

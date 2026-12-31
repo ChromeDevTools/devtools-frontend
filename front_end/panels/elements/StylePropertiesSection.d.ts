@@ -11,6 +11,11 @@ import { type LitTemplate } from '../../ui/lit/lit.js';
 import * as ElementsComponents from './components/components.js';
 import { type Context, type StylePropertyData, StylePropertyTreeElement } from './StylePropertyTreeElement.js';
 import type { StylesContainer } from './StylesContainer.js';
+/**
+ * Returns whether a Styles pane filter regex matches a formatted CSS `@layer`
+ * name, or the `@layer <name>` form when the pattern includes `@`.
+ */
+export declare function matchesLayerFilter(layerName: string, regex: RegExp): boolean;
 export interface ActiveAiSuggestionProperty {
     name: string;
     value: string;

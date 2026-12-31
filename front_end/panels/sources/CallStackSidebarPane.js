@@ -44,7 +44,7 @@ const UIStrings = {
     /**
      * @description Text in the call stack sidebar of the Sources panel
      */
-    callStack: 'Call Stack',
+    callStack: 'Call stack',
     /**
      * @description Not paused message element text content in the call stack sidebar of the Sources panel
      */

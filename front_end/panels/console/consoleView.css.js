@@ -58,10 +58,6 @@ export default `/* Copyright 2021 The Chromium Authors
     height: var(--sys-size-8);
   }
 
-  #console-issues-counter {
-    margin-top: 0;
-  }
-
   .console-toolbar-container > devtools-toolbar {
     background-color: var(--sys-color-cdt-base-container);
     border-bottom: var(--sys-size-1) solid var(--sys-color-divider);

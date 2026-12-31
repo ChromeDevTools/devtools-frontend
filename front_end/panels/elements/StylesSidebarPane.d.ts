@@ -32,6 +32,7 @@ export interface SectionBlockViewInput {
     expandable: boolean;
     expanded: boolean;
     hidden: boolean;
+    layerFilterMatch: boolean;
     sections: SectionViewInput[];
 }
 export interface HeaderViewInput {

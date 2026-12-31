@@ -11,7 +11,8 @@ export default `/*
 
 :host {
   white-space: normal;
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
 }
 
 /*# sourceURL=${import.meta.resolve('./issueCounter.css')} */`;

@@ -29,7 +29,7 @@
     "noImplicitReturns": true,
     "outDir": ".",
     "preserveConstEnums": true,
-    "rootDir": "../../../../../../../for_agents/tests/telemetry/watchdog",
+    "rootDir": "../../../../../../../for_agents/src/tools/slim",
     "rootDirs": [
       "../../../../../../../",
       "../../../../"
@@ -49,8 +49,7 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
-    "../../../../../../../for_agents/tests/telemetry/watchdog/ClearcutSender.test.ts",
-    "../../../../../../../for_agents/tests/telemetry/watchdog/main.test.ts",
+    "../../../../../../../for_agents/src/tools/slim/tools.test.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -58,10 +57,10 @@
   ],
   "references": [
     {
-      "path": "../../../src/telemetry/types-tsconfig.ref.json"
+      "path": "slim-tsconfig.ref.json"
     },
     {
-      "path": "../../../src/telemetry/watchdog/watchdog-tsconfig.ref.json"
+      "path": "../../../tests/helpers-tsconfig.ref.json"
     }
   ]
 }

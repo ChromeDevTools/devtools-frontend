@@ -29,7 +29,7 @@
     "noImplicitReturns": true,
     "outDir": ".",
     "preserveConstEnums": true,
-    "rootDir": "../../../../../../for_agents/tests/devtools",
+    "rootDir": "../../../../../../for_agents/src/collectors",
     "rootDirs": [
       "../../../../../../",
       "../../../"
@@ -49,8 +49,8 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
-    "../../../../../../for_agents/tests/devtools/DevToolsCommentBridge.test.ts",
-    "../../../../../../for_agents/tests/devtools/DevtoolsUtils.test.ts",
+    "../../../../../../for_agents/src/collectors/PageCollector.test.ts",
+    "../../../../../../for_agents/src/collectors/ServiceWorkerCollector.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -58,13 +58,19 @@
   ],
   "references": [
     {
-      "path": "../helpers-tsconfig.ref.json"
+      "path": "collectors-tsconfig.ref.json"
     },
     {
-      "path": "../../src/devtools/devtools-tsconfig.ref.json"
+      "path": "../core-tsconfig.ref.json"
     },
     {
-      "path": "../../src/third_party/third_party-tsconfig.ref.json"
+      "path": "../../tests/helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
     }
   ]
 }

@@ -23,6 +23,10 @@ export default `/*
 }
 
 .network-config-title {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--sys-size-11);
   margin-right: var(--sys-size-8);
   width: var(--sys-size-21);
 }
@@ -43,7 +47,6 @@ export default `/*
 /* Disable cache */
 
 .network-config-disable-cache {
-  line-height: var(--sys-size-12);
   border-top: none;
   padding-top: 0;
 }
@@ -68,16 +71,8 @@ export default `/*
     display: flex;
     column-gap: var(--sys-size-5);
   }
-
-  & > .network-config-title {
-    line-height: var(--sys-size-11);
-  }
 }
 /* User agent */
-
-.network-config-ua > .network-config-title {
-  line-height: var(--sys-size-9);
-}
 
 .network-config-ua-custom > input {
   display: block;

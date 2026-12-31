@@ -20,23 +20,21 @@ const SETTING_NAME_TO_KIND = new Map([...TRACKED_SETTINGS].map(([kind, descripto
  */
 export class SettingsStateProvider extends Common.ObjectWrapper.ObjectWrapper {
     #settings;
-    #eventListeners;
+    #disposables = new DisposableStack();
     constructor(settings) {
         super();
         this.#settings = settings;
-        this.#eventListeners = [
-            this.#settings.addChangeListener(event => {
-                const kind = SETTING_NAME_TO_KIND.get(event.data.name);
-                if (!kind) {
-                    return;
-                }
-                const descriptor = TRACKED_SETTINGS.get(kind);
-                if (!descriptor) {
-                    return;
-                }
-                this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, this.#toState(kind, descriptor));
-            }),
-        ];
+        this.#disposables.use(this.#settings.addChangeListener(event => {
+            const kind = SETTING_NAME_TO_KIND.get(event.data.name);
+            if (!kind) {
+                return;
+            }
+            const descriptor = TRACKED_SETTINGS.get(kind);
+            if (!descriptor) {
+                return;
+            }
+            this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, this.#toState(kind, descriptor));
+        }));
     }
     allStates() {
         return [...TRACKED_SETTINGS].map(([kind, descriptor]) => this.#toState(kind, descriptor));
@@ -66,8 +64,8 @@ export class SettingsStateProvider extends Common.ObjectWrapper.ObjectWrapper {
             isDefault: value === setting.defaultValue,
         };
     }
-    dispose() {
-        Common.EventTarget.removeEventListeners(this.#eventListeners);
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
 }
 //# sourceMappingURL=SettingsStateProvider.js.map

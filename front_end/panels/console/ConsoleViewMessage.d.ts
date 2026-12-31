@@ -2,7 +2,6 @@ import '../../ui/components/issue_counter/issue_counter.js';
 import '../../ui/components/request_link_icon/request_link_icon.js';
 import '../../ui/kit/kit.js';
 import * as Common from '../../core/common/common.js';
-import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import * as Bindings from '../../models/bindings/bindings.js';
@@ -48,6 +47,7 @@ export declare class ConsoleNodeParam extends UI.Widget.Widget {
 interface ErrorParamViewInput {
     error: Bindings.SymbolizedError.SymbolizedError | null;
     ignoreListManager: Workspace.IgnoreListManager.IgnoreListManager;
+    initiatorId?: Components.Linkifier.OpenInNewTabInitiatorIdOrProvider;
 }
 type ErrorParamView = (input: ErrorParamViewInput, output: undefined, target: HTMLElement) => void;
 export declare const ERROR_PARAM_VIEW: ErrorParamView;
@@ -57,6 +57,8 @@ export declare class ConsoleErrorParam extends UI.Widget.Widget {
     constructor(element?: HTMLElement, view?: ErrorParamView);
     set remoteObject(remoteObject: SDK.RemoteObject.RemoteObject);
     set exceptionDetails(exceptionDetails: Protocol.Runtime.ExceptionDetails | undefined);
+    set initiatorId(initiatorId: Components.Linkifier.OpenInNewTabInitiatorIdOrProvider | undefined);
+    get initiatorId(): Components.Linkifier.OpenInNewTabInitiatorIdOrProvider | undefined;
     /** Resolves once the error is symbolized and rendered. */
     get symbolizedForTest(): Promise<void>;
     performUpdate(): void;
@@ -292,7 +294,6 @@ export declare class ConsoleViewMessage implements ConsoleViewportElement {
     searchRegex(): RegExp | null;
     searchCount(): number;
     searchHighlightNode(index: number): Element;
-    static linkifyWithCustomLinkifier(string: string, linkifier: (arg0: string, arg1: Platform.DevToolsPath.UrlString, arg2?: number, arg3?: number) => Node): DocumentFragment | UI.Widget.Widget;
     /**
      * The frame or worker that this message came from, which the browser attributes opening one of the message's
      * URLs in a new tab to; see {@link Components.Linkifier.openInNewTabInitiatorId}. That is the frame of the
@@ -347,8 +348,4 @@ export declare class ConsoleTableMessageView extends ConsoleViewMessage {
     getDataGridForTest(): DataGrid.SortableDataGrid.SortableDataGrid<unknown> | null;
     populateTableContextMenuForTest(contextMenu: UI.ContextMenu.ContextMenu): void;
 }
-export declare const getMaxTokenizableStringLength: () => number;
-export declare const setMaxTokenizableStringLength: (length: number) => void;
-export declare const getLongStringVisibleLength: () => number;
-export declare const setLongStringVisibleLength: (length: number) => void;
 export {};

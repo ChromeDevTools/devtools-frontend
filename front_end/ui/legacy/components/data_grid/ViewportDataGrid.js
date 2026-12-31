@@ -217,6 +217,7 @@ export class ViewportDataGrid extends ViewportDataGridBase {
         const viewportState = this.calculateVisibleNodes(clientHeight, nextScrollTop);
         const visibleNodes = viewportState.visibleNodes;
         const visibleNodesSet = new Set(visibleNodes);
+        const hadFocus = this.element.hasFocus();
         for (let i = 0; i < this.visibleNodes.length; ++i) {
             const oldNode = this.visibleNodes[i];
             if (!visibleNodesSet.has(oldNode) && oldNode.attached()) {
@@ -225,6 +226,9 @@ export class ViewportDataGrid extends ViewportDataGridBase {
                     element.remove();
                 }
             }
+        }
+        if (hadFocus && !this.element.hasFocus()) {
+            this.element.focus({ preventScroll: true });
         }
         let previousElement = this.topFillerRowElement();
         const tBody = this.dataTableBody;

@@ -29,7 +29,7 @@
     "noImplicitReturns": true,
     "outDir": ".",
     "preserveConstEnums": true,
-    "rootDir": "../../../../../../for_agents/tests/processors",
+    "rootDir": "../../../../../../for_agents/src/devtools",
     "rootDirs": [
       "../../../../../../",
       "../../../"
@@ -49,7 +49,8 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
-    "../../../../../../for_agents/tests/processors/HeapSnapshotManager.test.ts",
+    "../../../../../../for_agents/src/devtools/DevToolsCommentBridge.test.ts",
+    "../../../../../../for_agents/src/devtools/DevtoolsUtils.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -57,16 +58,13 @@
   ],
   "references": [
     {
-      "path": "../../src/formatters/base-tsconfig.ref.json"
+      "path": "devtools-tsconfig.ref.json"
     },
     {
-      "path": "../../src/processors/processors-tsconfig.ref.json"
+      "path": "../../tests/helpers-tsconfig.ref.json"
     },
     {
-      "path": "../../src/third_party/third_party-tsconfig.ref.json"
-    },
-    {
-      "path": "../../src/utils/utils-tsconfig.ref.json"
+      "path": "../third_party/third_party-tsconfig.ref.json"
     }
   ]
 }

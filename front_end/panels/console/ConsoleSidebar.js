@@ -184,6 +184,43 @@ export class ConsoleSidebar extends ConsoleSidebarBase {
         }
         this.requestUpdate();
     }
+    rebuild(messages) {
+        let selectedGroup;
+        let selectedUrl;
+        if (this.#selectedFilter) {
+            for (const group of this.#groups) {
+                for (const [url, urlGroup] of group.urlGroups) {
+                    if (urlGroup.filter === this.#selectedFilter) {
+                        selectedGroup = group;
+                        selectedUrl = url;
+                        break;
+                    }
+                }
+                if (selectedGroup) {
+                    break;
+                }
+            }
+        }
+        for (const group of this.#groups) {
+            group.clear();
+        }
+        for (const viewMessage of messages) {
+            for (const group of this.#groups) {
+                group.onMessage(viewMessage);
+            }
+        }
+        if (selectedGroup && selectedUrl !== undefined) {
+            const updatedUrlGroup = selectedGroup.urlGroups.get(selectedUrl);
+            if (updatedUrlGroup) {
+                this.#selectedFilter = updatedUrlGroup.filter;
+            }
+            else {
+                this.#selectedFilter = selectedGroup.filter;
+                this.#selectedFilterSetting.set(selectedGroup.filter.name);
+            }
+        }
+        this.requestUpdate();
+    }
     onMessageAdded(viewMessage) {
         for (const group of this.#groups) {
             group.onMessage(viewMessage);

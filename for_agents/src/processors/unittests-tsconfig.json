@@ -29,7 +29,7 @@
     "noImplicitReturns": true,
     "outDir": ".",
     "preserveConstEnums": true,
-    "rootDir": "../../../../../../for_agents/tests/trace-processing",
+    "rootDir": "../../../../../../for_agents/src/processors",
     "rootDirs": [
       "../../../../../../",
       "../../../"
@@ -49,8 +49,9 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
-    "../../../../../../for_agents/tests/trace-processing/ChunkedTraceParser.test.ts",
-    "../../../../../../for_agents/tests/trace-processing/parse.test.ts",
+    "../../../../../../for_agents/src/processors/ChunkedTraceParser.test.ts",
+    "../../../../../../for_agents/src/processors/HeapSnapshotManager.test.ts",
+    "../../../../../../for_agents/src/processors/parse.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -58,16 +59,22 @@
   ],
   "references": [
     {
-      "path": "../helpers-tsconfig.ref.json"
+      "path": "processors-tsconfig.ref.json"
     },
     {
-      "path": "../../src/processors/processors-tsconfig.ref.json"
+      "path": "../../tests/helpers-tsconfig.ref.json"
     },
     {
-      "path": "../../src/third_party/third_party-tsconfig.ref.json"
+      "path": "../../tests/trace-processing/fixtures/fixtures-tsconfig.ref.json"
     },
     {
-      "path": "fixtures/fixtures-tsconfig.ref.json"
+      "path": "../formatters/base-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
     }
   ]
 }

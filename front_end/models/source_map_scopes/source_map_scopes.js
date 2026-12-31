@@ -3625,10 +3625,21 @@ import * as SDK3 from "../../core/sdk/sdk.js";
 var ScopeChainResolver = class _ScopeChainResolver extends Common.ObjectWrapper.ObjectWrapper {
   #debuggerWorkspaceBinding;
   #cache = /* @__PURE__ */ new WeakMap();
+  #disposables = new DisposableStack();
+  #modelDisposables = /* @__PURE__ */ new Map();
   constructor(targetManager, debuggerWorkspaceBinding) {
     super();
     this.#debuggerWorkspaceBinding = debuggerWorkspaceBinding;
-    targetManager.observeModels(SDK3.DebuggerModel.DebuggerModel, this);
+    this.#disposables.use(targetManager.observeModels(SDK3.DebuggerModel.DebuggerModel, this));
+    this.#disposables.defer(() => {
+      for (const stack of this.#modelDisposables.values()) {
+        stack.dispose();
+      }
+      this.#modelDisposables.clear();
+    });
+  }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   /**
    * @deprecated Pass the `ScopeChainResolver` of the `Universe` via constructor instead.
@@ -3637,36 +3648,30 @@ var ScopeChainResolver = class _ScopeChainResolver extends Common.ObjectWrapper.
     return Root2.DevToolsContext.globalInstance().get(_ScopeChainResolver);
   }
   modelAdded(debuggerModel) {
-    debuggerModel.addEventListener(SDK3.DebuggerModel.Events.DebugInfoAttached, this.#debugInfoAttached, this);
-    debuggerModel.addEventListener(SDK3.DebuggerModel.Events.ScopeChainsInvalidated, this.#scopeChainsInvalidated, this);
-    debuggerModel.sourceMapManager().addEventListener(
-      SDK3.SourceMapManager.Events.SourceMapAttached,
-      this.#sourceMapChanged,
-      this
+    const stack = new DisposableStack();
+    stack.use(
+      debuggerModel.addEventListener(SDK3.DebuggerModel.Events.DebugInfoAttached, this.#debugInfoAttached, this)
     );
-    debuggerModel.sourceMapManager().addEventListener(
-      SDK3.SourceMapManager.Events.SourceMapDetached,
-      this.#sourceMapChanged,
-      this
-    );
-  }
-  modelRemoved(debuggerModel) {
-    debuggerModel.removeEventListener(SDK3.DebuggerModel.Events.DebugInfoAttached, this.#debugInfoAttached, this);
-    debuggerModel.removeEventListener(
+    stack.use(debuggerModel.addEventListener(
       SDK3.DebuggerModel.Events.ScopeChainsInvalidated,
       this.#scopeChainsInvalidated,
       this
-    );
-    debuggerModel.sourceMapManager().removeEventListener(
+    ));
+    stack.use(debuggerModel.sourceMapManager().addEventListener(
       SDK3.SourceMapManager.Events.SourceMapAttached,
       this.#sourceMapChanged,
       this
-    );
-    debuggerModel.sourceMapManager().removeEventListener(
+    ));
+    stack.use(debuggerModel.sourceMapManager().addEventListener(
       SDK3.SourceMapManager.Events.SourceMapDetached,
       this.#sourceMapChanged,
       this
-    );
+    ));
+    this.#modelDisposables.set(debuggerModel, stack);
+  }
+  modelRemoved(debuggerModel) {
+    this.#modelDisposables.get(debuggerModel)?.dispose();
+    this.#modelDisposables.delete(debuggerModel);
   }
   /**
    * Returns the (cached) resolved scope chain for `callFrame`. Repeated calls return the same promise
@@ -3711,6 +3716,7 @@ var Events = /* @__PURE__ */ ((Events3) => {
 var ScopeChainModel = class extends Common2.ObjectWrapper.ObjectWrapper {
   #callFrame;
   #scopeChainResolver;
+  #disposables = new DisposableStack();
   /** We use the `Throttler` here to make sure that `#boundUpdate` is not run multiple times simultanously */
   #throttler = new Common2.Throttler.Throttler(5);
   #boundUpdate = this.#update.bind(this);
@@ -3718,20 +3724,18 @@ var ScopeChainModel = class extends Common2.ObjectWrapper.ObjectWrapper {
     super();
     this.#callFrame = callFrame;
     this.#scopeChainResolver = scopeChainResolver;
-    this.#scopeChainResolver.addEventListener(
+    this.#disposables.use(this.#scopeChainResolver.addEventListener(
       "ScopeChainInvalidated" /* SCOPE_CHAIN_INVALIDATED */,
       this.#scopeChainInvalidated,
       this
-    );
+    ));
+    this.#disposables.defer(() => {
+      this.listeners?.clear();
+    });
     void this.#throttler.schedule(this.#boundUpdate);
   }
-  dispose() {
-    this.#scopeChainResolver.removeEventListener(
-      "ScopeChainInvalidated" /* SCOPE_CHAIN_INVALIDATED */,
-      this.#scopeChainInvalidated,
-      this
-    );
-    this.listeners?.clear();
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   resolveScopeChain() {
     return this.#scopeChainResolver.resolveScopeChain(this.#callFrame);

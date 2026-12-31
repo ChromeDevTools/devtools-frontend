@@ -3,7 +3,9 @@ export declare class ContrastInfo extends Common.ObjectWrapper.ObjectWrapper<Eve
     #private;
     private contrastRatioThresholds;
     private fgColor;
-    constructor(contrastInfo: ContrastInfoType | null);
+    constructor(contrastInfo: ContrastInfoType | null, isLoading?: boolean);
+    update(contrastInfo: ContrastInfoType | null): void;
+    isLoading(): boolean;
     isNull(): boolean;
     setColor(fgColor: Common.Color.Legacy, colorFormat?: Common.Color.Format): void;
     colorFormat(): Common.Color.Format | undefined;

@@ -14,7 +14,7 @@ import { RemoteObject } from './RemoteObject.js';
 import { Events as ResourceTreeModelEvents, ResourceTreeModel, } from './ResourceTreeModel.js';
 import { Events as RuntimeModelEvents, RuntimeModel, } from './RuntimeModel.js';
 import { SDKModel } from './SDKModel.js';
-import { consoleUserActivationEvalSettingDescriptor, preserveConsoleLogSettingDescriptor } from './SDKSettings.js';
+import { consoleShowsFetchAndXhr4xxErrorsSettingDescriptor, consoleUserActivationEvalSettingDescriptor, preserveConsoleLogSettingDescriptor, } from './SDKSettings.js';
 import { Type } from './Target.js';
 export { FrontendMessageType } from './ConsoleModelTypes.js';
 const UIStrings = {
@@ -53,6 +53,7 @@ export class ConsoleModel extends SDKModel {
     #messageByExceptionId = new Map();
     #warnings = 0;
     #errors = 0;
+    #fetchAndXhr4xxErrors = 0;
     #violations = 0;
     #pageLoadSequenceNumber = 0;
     constructor(target) {
@@ -269,7 +270,12 @@ export class ConsoleModel extends SDKModel {
                 this.#warnings++;
                 break;
             case "error" /* Protocol.Log.LogEntryLevel.Error */:
-                this.#errors++;
+                if (msg.isFetchOrXhr4xx()) {
+                    this.#fetchAndXhr4xxErrors++;
+                }
+                else {
+                    this.#errors++;
+                }
                 break;
         }
     }
@@ -303,11 +309,15 @@ export class ConsoleModel extends SDKModel {
         this.#messagesByTimestamp.clear();
         this.#messageByExceptionId.clear();
         this.#errors = 0;
+        this.#fetchAndXhr4xxErrors = 0;
         this.#warnings = 0;
         this.#violations = 0;
         this.dispatchEventToListeners(Events.ConsoleCleared);
     }
     errors() {
+        if (this.target().targetManager().settings.resolve(consoleShowsFetchAndXhr4xxErrorsSettingDescriptor).get()) {
+            return this.#errors + this.#fetchAndXhr4xxErrors;
+        }
         return this.#errors;
     }
     static allErrors(targetManager) {
@@ -532,6 +542,10 @@ export class ConsoleMessage {
     }
     isErrorOrWarning() {
         return (this.level === "warning" /* Protocol.Log.LogEntryLevel.Warning */ || this.level === "error" /* Protocol.Log.LogEntryLevel.Error */);
+    }
+    isFetchOrXhr4xx() {
+        return this.category === "fetch-4xx" /* Protocol.Log.LogEntryCategory.Fetch4xx */ ||
+            this.category === "xhr-4xx" /* Protocol.Log.LogEntryCategory.Xhr4xx */;
     }
     isGroupable() {
         const isUngroupableError = this.level === "error" /* Protocol.Log.LogEntryLevel.Error */ &&

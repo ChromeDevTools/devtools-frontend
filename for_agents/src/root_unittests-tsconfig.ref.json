@@ -1,0 +1,89 @@
+{
+  "compilerOptions": {
+    "composite": true,
+    "declaration": true,
+    "declarationDir": ".",
+    "emitDeclarationOnly": true,
+    "outDir": ".",
+    "rootDir": "../../../../../for_agents/src",
+    "rootDirs": [
+      "../../../../../",
+      "../../"
+    ],
+    "skipLibCheck": true
+  },
+  "files": [
+    "../../../../../for_agents/src/AuthTokenFile.test.ts",
+    "../../../../../for_agents/src/AuthTokenStore.test.ts",
+    "../../../../../for_agents/src/BrowserManager.test.ts",
+    "../../../../../for_agents/src/LogpointManager.test.ts",
+    "../../../../../for_agents/src/McpContext.test.ts",
+    "../../../../../for_agents/src/McpPage.test.ts",
+    "../../../../../for_agents/src/McpResponse.test.ts",
+    "../../../../../for_agents/src/McpWorker.test.ts",
+    "../../../../../for_agents/src/NetworkOverrideManager.test.ts",
+    "../../../../../for_agents/src/SlimMcpResponse.test.ts",
+    "../../../../../for_agents/src/TextSnapshot.test.ts",
+    "../../../../../for_agents/src/ToolHandler.test.ts",
+    "../../../../../front_end/legacy/legacy-defs.d.ts",
+    "../../../../../front_end/global_typings/global_defs.d.ts",
+    "../../../../../node_modules/@types/filesystem/index.d.ts",
+    "../../../../../node_modules/@types/filewriter/index.d.ts"
+  ],
+  "references": [
+    {
+      "path": "core-tsconfig.ref.json"
+    },
+    {
+      "path": "mcp_lib-tsconfig.ref.json"
+    },
+    {
+      "path": "page-tsconfig.ref.json"
+    },
+    {
+      "path": "types-tsconfig.ref.json"
+    },
+    {
+      "path": "../tests/helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../tests/trace-processing/fixtures/fixtures-tsconfig.ref.json"
+    },
+    {
+      "path": "collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "config/config-tsconfig.ref.json"
+    },
+    {
+      "path": "devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "formatters/formatters-tsconfig.ref.json"
+    },
+    {
+      "path": "processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "telemetry/telemetry-tsconfig.ref.json"
+    },
+    {
+      "path": "telemetry/types-tsconfig.ref.json"
+    },
+    {
+      "path": "third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "tools/tools-tsconfig.ref.json"
+    },
+    {
+      "path": "tools/categories-tsconfig.ref.json"
+    },
+    {
+      "path": "tools/definition-tsconfig.ref.json"
+    },
+    {
+      "path": "utils/utils-tsconfig.ref.json"
+    }
+  ]
+}

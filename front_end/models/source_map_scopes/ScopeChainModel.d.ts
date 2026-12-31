@@ -14,10 +14,10 @@ import { type ScopeChainResolver } from './ScopeChainResolver.js';
  * The {@link ScopeChainResolver} tracks all that and invalidates its cache accordingly. This class
  * sends events with the latest scope chain for a specific call frame.
  */
-export declare class ScopeChainModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export declare class ScopeChainModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
     #private;
     constructor(callFrame: SDK.DebuggerModel.CallFrame, scopeChainResolver: ScopeChainResolver);
-    dispose(): void;
+    [Symbol.dispose](): void;
     resolveScopeChain(): Promise<SDK.DebuggerModel.ScopeChainEntry[]>;
 }
 export declare const enum Events {

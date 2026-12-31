@@ -7103,6 +7103,9 @@
   "panels/console/console-meta.ts | doNotShowCorsErrorsIn": {
     "message": "Don’t show CORS errors in console"
   },
+  "panels/console/console-meta.ts | doNotShowFetchAndXhr4xxErrorsInConsole": {
+    "message": "Don’t show fetch() and XHR 4xx errors in console"
+  },
   "panels/console/console-meta.ts | doNotTreatEvaluationAsUser": {
     "message": "Don’t treat evaluation as user activation"
   },
@@ -7117,6 +7120,9 @@
   },
   "panels/console/console-meta.ts | expandConsoleTraceMessagesByDefault": {
     "message": "Automatically expand console.trace() messages"
+  },
+  "panels/console/console-meta.ts | fetchAndXhr4xxErrorsInConsole": {
+    "message": "fetch() and XHR 4xx errors in console"
   },
   "panels/console/console-meta.ts | groupSimilarMessages": {
     "message": "Group similar messages"
@@ -7147,6 +7153,9 @@
   },
   "panels/console/console-meta.ts | showCorsErrorsInConsole": {
     "message": "Show CORS errors in console"
+  },
+  "panels/console/console-meta.ts | showFetchAndXhr4xxErrorsInConsole": {
+    "message": "Show fetch() and XHR 4xx errors in console"
   },
   "panels/console/console-meta.ts | showMessagesFromAllContexts": {
     "message": "Show messages from all contexts"
@@ -7372,6 +7381,9 @@
   },
   "panels/console/ConsoleView.ts | showCorsErrorsInConsole": {
     "message": "CORS errors in console"
+  },
+  "panels/console/ConsoleView.ts | showFetchAndXhr4xxErrorsInConsole": {
+    "message": "fetch() and XHR 4xx errors in console"
   },
   "panels/console/ConsoleView.ts | sOnly": {
     "message": "{PH1} only"
@@ -8334,7 +8346,7 @@
     "message": "Elements"
   },
   "panels/elements/elements-meta.ts | eventListeners": {
-    "message": "Event Listeners"
+    "message": "Event listeners"
   },
   "panels/elements/elements-meta.ts | extendGridLines": {
     "message": "Extend grid lines"
@@ -8394,7 +8406,7 @@
     "message": "Show Elements"
   },
   "panels/elements/elements-meta.ts | showEventListeners": {
-    "message": "Show Event Listeners"
+    "message": "Show Event listeners"
   },
   "panels/elements/elements-meta.ts | showGridNamedAreas": {
     "message": "Show grid named areas"
@@ -10518,19 +10530,19 @@
     "message": "packet"
   },
   "panels/mobile_throttling/ThrottlingSettingsTab.ts | packetLoss": {
-    "message": "Packet Loss"
+    "message": "Packet loss"
   },
   "panels/mobile_throttling/ThrottlingSettingsTab.ts | packetLossMustBeAnIntegerBetweenSpct": {
-    "message": "Packet Loss must be a number between {PH1} % to {PH2} % inclusive"
+    "message": "Packet loss must be a number between {PH1} % to {PH2} % inclusive"
   },
   "panels/mobile_throttling/ThrottlingSettingsTab.ts | packetQueueLength": {
-    "message": "Packet Queue Length"
+    "message": "Packet queue length"
   },
   "panels/mobile_throttling/ThrottlingSettingsTab.ts | packetQueueLengthMustBeAnIntegerGreaterOrEqualToZero": {
     "message": "Packet queue length must be greater than or equal to 0"
   },
   "panels/mobile_throttling/ThrottlingSettingsTab.ts | packetReordering": {
-    "message": "Packet Reordering"
+    "message": "Packet reordering"
   },
   "panels/mobile_throttling/ThrottlingSettingsTab.ts | profileName": {
     "message": "Profile name"
@@ -15024,7 +15036,7 @@
     "message": "Some call frames have warnings"
   },
   "panels/sources/CallStackSidebarPane.ts | callStack": {
-    "message": "Call Stack"
+    "message": "Call stack"
   },
   "panels/sources/CallStackSidebarPane.ts | copyStackTrace": {
     "message": "Copy stack trace"
@@ -18717,7 +18729,7 @@
     "message": "Find"
   },
   "ui/legacy/components/source_frame/source_frame-meta.ts | defaultIndentation": {
-    "message": "Default indentation"
+    "message": "Default indentation:"
   },
   "ui/legacy/components/source_frame/source_frame-meta.ts | eSpaces": {
     "message": "8 spaces"
@@ -18831,7 +18843,7 @@
     "message": "Auto"
   },
   "ui/legacy/components/utils/Linkifier.ts | linkHandling": {
-    "message": "Link handling"
+    "message": "Link handling:"
   },
   "ui/legacy/components/utils/Linkifier.ts | openUsingS": {
     "message": "Open using {PH1}"

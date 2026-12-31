@@ -82,8 +82,7 @@ dialog {
   animation-name: slideIn;
   animation-duration: 100ms;
   animation-timing-function: cubic-bezier(0, 0, 0.3, 1);
-  overflow: hidden;
-  filter: drop-shadow(0 4px 8px rgb(0 0 0 / 15%)) drop-shadow(0 1px 3px rgb(0 0 0 / 30%));
+  overflow: visible;
 }
 
 dialog:focus,
@@ -95,6 +94,7 @@ dialog:focus-visible {
   min-width: var(--content-min-width);
   background: var(--sys-color-base-container-elevated);
   border-radius: var(--sys-shape-corner-small);
+  box-shadow: var(--sys-elevation-level3);
   max-height: var(--dialog-max-height);
   max-width: var(--dialog-max-width);
   overflow: auto;
@@ -118,7 +118,7 @@ dialog:focus-visible {
   }
 
   devtools-button {
-    margin: 3px;
+    margin: var(--sys-size-3);
   }
 }
 

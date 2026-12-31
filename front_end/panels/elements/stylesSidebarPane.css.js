@@ -264,6 +264,11 @@ export default `/**
   &.layer-separator {
     display: flex;
     align-items: baseline;
+
+    .filter-match {
+      background-color: var(--sys-color-tonal-container);
+      color: var(--sys-color-on-surface);
+    }
   }
 
   &.empty-section {

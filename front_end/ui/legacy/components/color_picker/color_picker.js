@@ -229,27 +229,36 @@ __export(ContrastInfo_exports, {
 });
 import * as Common2 from "../../../../core/common/common.js";
 var ContrastInfo = class extends Common2.ObjectWrapper.ObjectWrapper {
-  #isNull;
-  #contrastRatio;
-  #contrastRatioAPCA;
-  contrastRatioThresholds;
-  #contrastRatioAPCAThreshold;
-  fgColor;
-  #bgColor;
+  #isNull = true;
+  #isLoading = false;
+  #contrastRatio = null;
+  #contrastRatioAPCA = null;
+  contrastRatioThresholds = null;
+  #contrastRatioAPCAThreshold = 0;
+  fgColor = null;
+  #bgColor = null;
   #colorFormat;
-  constructor(contrastInfo) {
+  constructor(contrastInfo, isLoading = false) {
     super();
+    this.#isLoading = isLoading && !contrastInfo;
+    this.#applyContrastInfo(contrastInfo);
+  }
+  update(contrastInfo) {
+    this.#isLoading = false;
+    this.#applyContrastInfo(contrastInfo);
+    this.dispatchEventToListeners("ContrastInfoUpdated" /* CONTRAST_INFO_UPDATED */);
+  }
+  isLoading() {
+    return this.#isLoading;
+  }
+  #applyContrastInfo(contrastInfo) {
     this.#isNull = true;
     this.#contrastRatio = null;
     this.#contrastRatioAPCA = null;
     this.contrastRatioThresholds = null;
     this.#contrastRatioAPCAThreshold = 0;
-    this.fgColor = null;
     this.#bgColor = null;
-    if (!contrastInfo) {
-      return;
-    }
-    if (!contrastInfo.computedFontSize || !contrastInfo.computedFontWeight) {
+    if (!contrastInfo || !contrastInfo.computedFontSize || !contrastInfo.computedFontWeight) {
       return;
     }
     this.#isNull = false;
@@ -381,9 +390,17 @@ var str_ = i18n.i18n.registerUIStrings("ui/legacy/components/color_picker/Contra
 var i18nString = i18n.i18n.getLocalizedString.bind(void 0, str_);
 var DEFAULT_VIEW = (input, output, target) => {
   const contrastInfoNotAvailable = html`<div class="no-contrast-info-available">${i18nString(UIStrings.noContrastInformationAvailable)}</div>`;
-  if (input.isNull) {
-    render(contrastInfoNotAvailable, target, { container: { classes: ["flex-none"] } });
-    return;
+  switch (input.state) {
+    case "loading":
+      render(nothing, target, { container: { classes: ["flex-none", "spectrum-contrast-details", "collapsed"] } });
+      return;
+    case "unavailable":
+      render(contrastInfoNotAvailable, target, { container: { classes: ["flex-none"] } });
+      return;
+    case "loaded":
+      break;
+    default:
+      Platform2.assertNever(input, `Unexpected contrast details state: ${JSON.stringify(input)}`);
   }
   const showHelp = (event) => {
     input.onShowHelp();
@@ -412,9 +429,9 @@ var DEFAULT_VIEW = (input, output, target) => {
     "contrast-aaa": Boolean(input.aaa?.passes)
   })}>
           <span>${input.contrastRatio === null ? nothing : input.useAPCA ? `${Platform2.NumberUtilities.floor(input.contrastRatio, 2)}%` : Platform2.NumberUtilities.floor(input.contrastRatio, 2)}</span>
-          <devtools-icon name="checkmark" @click=${showHelp}></devtools-icon>
-          <devtools-icon name="check-double" @click=${showHelp}></devtools-icon>
-          <devtools-icon name="clear" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="checkmark" class="checkmark" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="check-double" class="check-double" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="clear" class="clear" @click=${showHelp}></devtools-icon>
         </span>
         <devtools-toolbar class="expand">
           <devtools-button
@@ -541,11 +558,19 @@ var ContrastDetails = class extends ContrastDetailsBase {
     if (!this.#contrastInfo) {
       return;
     }
-    const isNull = this.#contrastInfo.isNull();
+    if (this.#contrastInfo.isLoading()) {
+      this.#view({ state: "loading" }, void 0, this.contentElement);
+      return;
+    }
+    if (this.#contrastInfo.isNull()) {
+      this.#stopPickingColorWithoutUpdate();
+      this.#view({ state: "unavailable" }, void 0, this.contentElement);
+      return;
+    }
     const useAPCA = this.#useAPCA();
     const fgColor = this.#contrastInfo.color();
     const bgColor = this.#contrastInfo.bgColor();
-    const contrastRatio = !isNull && fgColor && bgColor ? useAPCA ? this.#contrastInfo.contrastRatioAPCA() : this.#contrastInfo.contrastRatio() : null;
+    const contrastRatio = fgColor && bgColor ? useAPCA ? this.#contrastInfo.contrastRatioAPCA() : this.#contrastInfo.contrastRatio() : null;
     let apca;
     let aa;
     let aaa;
@@ -577,6 +602,7 @@ var ContrastDetails = class extends ContrastDetailsBase {
     }
     this.#view(
       {
+        state: "loaded",
         toggleBackgroundColorPicker: this.#toggleColorPicker,
         onSuggestColor: this.#onSuggestColor,
         toggleExpand: this.#toggleExpanded,
@@ -584,7 +610,6 @@ var ContrastDetails = class extends ContrastDetailsBase {
         colorPickerActive: this.#colorPickerActive,
         expanded: this.#expanded,
         expanderId: this.#expanderId,
-        isNull,
         useAPCA,
         fgColor,
         bgColor,
@@ -697,8 +722,13 @@ var ContrastDetails = class extends ContrastDetailsBase {
     this.requestUpdate();
   }
   stopPickingColor() {
+    if (this.#stopPickingColorWithoutUpdate()) {
+      this.requestUpdate();
+    }
+  }
+  #stopPickingColorWithoutUpdate() {
     if (!this.#colorPickerActive) {
-      return;
+      return false;
     }
     this.#colorPickerActive = false;
     Host.InspectorFrontendHost.InspectorFrontendHostInstance.setEyeDropperActive(
@@ -715,7 +745,7 @@ var ContrastDetails = class extends ContrastDetailsBase {
       this.#bgColorPicked,
       this
     );
-    this.requestUpdate();
+    return true;
   }
   #bgColorPicked({
     data: rgbColor
@@ -782,16 +812,24 @@ var ContrastOverlay = class {
     this.contrastInfo.addEventListener("ContrastInfoUpdated" /* CONTRAST_INFO_UPDATED */, this.update.bind(this));
   }
   update() {
-    if (!this.visible || this.contrastInfo.isNull()) {
+    if (this.contrastInfo.isNull()) {
+      this.#clearContrastRatioLines();
       return;
     }
-    if (Common4.Settings.Settings.instance().resolve(SDK2.SDKSettings.apcaSettingDescriptor).get() && this.contrastInfo.contrastRatioAPCA() === null) {
+    if (!this.visible) {
       return;
     }
-    if (!this.contrastInfo.contrastRatio()) {
+    const isAPCA = Common4.Settings.Settings.instance().resolve(SDK2.SDKSettings.apcaSettingDescriptor).get();
+    if (isAPCA && this.contrastInfo.contrastRatioAPCA() === null || !this.contrastInfo.contrastRatio()) {
+      this.#clearContrastRatioLines();
       return;
     }
     void this.contrastRatioLinesThrottler.schedule(this.drawContrastRatioLinesBound);
+  }
+  #clearContrastRatioLines() {
+    for (const element of this.contrastRatioLines.values()) {
+      element.removeAttribute("d");
+    }
   }
   setDimensions(width, height) {
     this.width = width;

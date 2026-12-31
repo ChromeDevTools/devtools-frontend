@@ -688,8 +688,26 @@ function handleEvent4(event) {
     if (!frameData) {
       return;
     }
-    const { frame, name, url } = frameData;
-    updateRendererProcessByFrame(event, { processId: event.pid, frame, name, url });
+    const { frame, name, url, parent, isOutermostMainFrame } = frameData;
+    const existing = framesByProcessId.get(event.pid)?.get(frame);
+    const traceFrame = {
+      processId: event.pid,
+      frame,
+      name,
+      url
+    };
+    const resolvedParent = parent || existing?.parent;
+    if (resolvedParent) {
+      traceFrame.parent = resolvedParent;
+    }
+    const resolvedIsOutermostMainFrame = isOutermostMainFrame ?? existing?.isOutermostMainFrame;
+    if (resolvedIsOutermostMainFrame !== void 0) {
+      traceFrame.isOutermostMainFrame = resolvedIsOutermostMainFrame;
+    }
+    if (existing?.isInPrimaryMainFrame !== void 0) {
+      traceFrame.isInPrimaryMainFrame = existing.isInPrimaryMainFrame;
+    }
+    updateRendererProcessByFrame(event, traceFrame);
     return;
   }
   if (Types5.Events.isThreadName(event)) {

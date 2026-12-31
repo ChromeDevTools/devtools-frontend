@@ -12,21 +12,24 @@ function formatStyles(styles, indent = 2) {
  * primarily for stylesheet generation based on all changes.
  */
 export class ChangeManager {
-    #targetManager;
+    #disposables = new DisposableStack();
     #stylesheetMutex = new Common.Mutex.Mutex();
     #cssModelToStylesheetId = new Map();
+    #cssModelDisposables = new Map();
     #stylesheetChanges = new Map();
     constructor(targetManager) {
-        this.#targetManager = targetManager;
-        this.#targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.clear, this);
+        this.#disposables.use(targetManager.addModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.clear, this));
+        this.#disposables.defer(() => {
+            for (const disposable of this.#cssModelDisposables.values()) {
+                disposable?.[Symbol.dispose]();
+            }
+            this.#cssModelDisposables.clear();
+            this.#cssModelToStylesheetId.clear();
+            this.#stylesheetChanges.clear();
+        });
     }
-    dispose() {
-        this.#targetManager.removeModelListener(SDK.ResourceTreeModel.ResourceTreeModel, SDK.ResourceTreeModel.Events.PrimaryPageChanged, this.clear, this);
-        for (const cssModel of this.#cssModelToStylesheetId.keys()) {
-            cssModel.removeEventListener(SDK.CSSModel.Events.ModelDisposed, this.#onCssModelDisposed, this);
-        }
-        this.#cssModelToStylesheetId.clear();
-        this.#stylesheetChanges.clear();
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     async clear() {
         const models = Array.from(this.#cssModelToStylesheetId.keys());
@@ -78,7 +81,7 @@ ${formatStyles(change.styles, 4)}
             if (!frameToStylesheet) {
                 frameToStylesheet = new Map();
                 this.#cssModelToStylesheetId.set(cssModel, frameToStylesheet);
-                cssModel.addEventListener(SDK.CSSModel.Events.ModelDisposed, this.#onCssModelDisposed, this);
+                this.#cssModelDisposables.set(cssModel, cssModel.addEventListener(SDK.CSSModel.Events.ModelDisposed, this.#onCssModelDisposed, this));
             }
             let stylesheetId = frameToStylesheet.get(frameId);
             if (!stylesheetId) {
@@ -95,7 +98,8 @@ ${formatStyles(change.styles, 4)}
     async #onCssModelDisposed(event) {
         return await this.#stylesheetMutex.run(async () => {
             const cssModel = event.data;
-            cssModel.removeEventListener(SDK.CSSModel.Events.ModelDisposed, this.#onCssModelDisposed, this);
+            this.#cssModelDisposables.get(cssModel)?.[Symbol.dispose]();
+            this.#cssModelDisposables.delete(cssModel);
             const stylesheetIds = Array.from(this.#cssModelToStylesheetId.get(cssModel)?.values() ?? []);
             // Empty stylesheets.
             const results = await Promise.allSettled(stylesheetIds.map(async (id) => {

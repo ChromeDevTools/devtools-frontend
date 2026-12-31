@@ -57,21 +57,21 @@ const NETWORK_STATES = new Map([
  */
 export class NetworkStateProvider extends Common.ObjectWrapper.ObjectWrapper {
     #networkManager;
-    #eventListeners;
+    #disposables = new DisposableStack();
     constructor(networkManager) {
         super();
         this.#networkManager = networkManager;
-        this.#eventListeners = [...NETWORK_STATES.values()].map(entry => {
+        for (const entry of NETWORK_STATES.values()) {
             let lastState = entry.state(this.#networkManager);
-            return this.#networkManager.addEventListener(entry.event, () => {
+            this.#disposables.use(this.#networkManager.addEventListener(entry.event, () => {
                 const state = entry.state(this.#networkManager);
                 if (state.value === lastState.value && state.isDefault === lastState.isDefault) {
                     return;
                 }
                 lastState = state;
                 this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, state);
-            });
-        });
+            }));
+        }
     }
     allStates() {
         return [...NETWORK_STATES.values()].map(entry => entry.state(this.#networkManager));
@@ -82,8 +82,8 @@ export class NetworkStateProvider extends Common.ObjectWrapper.ObjectWrapper {
     reset(kind) {
         NETWORK_STATES.get(kind)?.reset(this.#networkManager);
     }
-    dispose() {
-        Common.EventTarget.removeEventListeners(this.#eventListeners);
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
 }
 //# sourceMappingURL=NetworkStateProvider.js.map

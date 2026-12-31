@@ -3154,7 +3154,7 @@ import * as Common8 from "../../core/common/common.js";
 import * as i18n20 from "../../core/i18n/i18n.js";
 import * as Platform7 from "../../core/platform/platform.js";
 import * as Bindings4 from "../../models/bindings/bindings.js";
-import * as ColorPicker2 from "../../ui/legacy/components/color_picker/color_picker.js";
+import * as ColorPicker from "../../ui/legacy/components/color_picker/color_picker.js";
 import * as InlineEditor3 from "../../ui/legacy/components/inline_editor/inline_editor.js";
 import * as UI15 from "../../ui/legacy/legacy.js";
 
@@ -3609,7 +3609,6 @@ import * as Bindings from "../../models/bindings/bindings.js";
 import * as Elements from "../../models/elements/elements.js";
 import * as Tooltips from "../../ui/components/tooltips/tooltips.js";
 import { createIcon } from "../../ui/kit/kit.js";
-import * as ColorPicker from "../../ui/legacy/components/color_picker/color_picker.js";
 import * as InlineEditor from "../../ui/legacy/components/inline_editor/inline_editor.js";
 import * as UI10 from "../../ui/legacy/legacy.js";
 import {
@@ -5638,32 +5637,52 @@ devtools-icon.position-try-swatch-icon {
   white-space: nowrap;
 }
 
+/* Keep the color-mix swatch on the same line as the start of its color text
+   without preventing wraps inside long values. white-space: nowrap binds the
+   atomic inline swatch box to the word joiner, and U+2060 prevents a break
+   before the following sibling text. */
+.color-mix-swatch:has(> .swatch-icon) {
+  white-space: nowrap;
+
+  &::after {
+    content: "\\2060" / "";
+  }
+}
+
 .color-mix-swatch {
+  /* Diameter of each color-mix swatch circle. */
+  --swatch-size: var(--sys-size-6);
+
   display: inline;
 
   .swatch-icon {
     display: inline-grid;
-    inline-size: 15px;
+    /* Overlap two --swatch-size circles by 50% so .swatch-right starts at .swatch-left's center. */
+    inline-size: calc(var(--swatch-size) * 1.5);
     grid: [stack] 1fr / [stack] 1fr;
     margin-left: var(--sys-size-1);
     margin-right: var(--sys-size-1);
-    vertical-align: calc(-1 * var(--sys-size-1));
+    /* Scale and vertically center the --sys-size-6 swatch to match .color-swatch (9.6px rendered). */
+    transform: scale(0.8);
+    vertical-align: calc(-1 * var(--sys-size-2));
     color: var(--color); /* stylelint-disable-line plugin/use_theme_colors */
   }
 
   .swatch-icon.mix-only {
-    inline-size: 10px;
+    inline-size: var(--swatch-size);
   }
 
   .swatch {
     aspect-ratio: 1 / 1;
     display: inline-block;
-    width: 10px;
+    width: var(--swatch-size);
     border-radius: var(--sys-shape-corner-full);
     /* stylelint-disable-next-line plugin/use_theme_colors */
     background: linear-gradient(var(--color), var(--color)),
       var(--image-file-checker);
-    box-shadow: inset 0 0 0 0.5px rgb(128 128 128 / 60%); /* stylelint-disable-line plugin/use_theme_colors */
+    /* Half-pixel hairline ring around each swatch circle. */
+    /* stylelint-disable-next-line plugin/use_theme_colors */
+    box-shadow: inset 0 0 0 calc(var(--sys-size-1) / 2) rgb(128 128 128 / 60%);
     grid-area: stack;
   }
 
@@ -5674,10 +5693,11 @@ devtools-icon.position-try-swatch-icon {
   .swatch-mix {
     box-shadow: none;
     justify-self: end;
+    /* Half-pixel anti-aliasing feather along the overlap mask arc. */
     mask: radial-gradient(
       circle at 0% center,
       rgb(0 0 0) 50%,
-      rgb(0 0 0 / 0%) calc(50% + 0.5px)
+      rgb(0 0 0 / 0%) calc(50% + var(--sys-size-1) / 2)
     );
   }
 }
@@ -5687,9 +5707,12 @@ devtools-icon.position-try-swatch-icon {
 
   devtools-icon.shadow-swatch-icon {
     color: var(--icon-css);
-    transform: scale(0.7);
+    width: var(--sys-size-7);
+    height: var(--sys-size-7);
     position: relative;
-    margin: -5px -2px -5px -4px;
+    /* Align the --sys-size-7 icon on the text baseline without inflating row height. */
+    margin-block: calc(-1 * var(--sys-size-2));
+    margin-inline: calc(-1 * var(--sys-size-1)) var(--sys-size-1);
     user-select: none;
     vertical-align: baseline;
     cursor: pointer;
@@ -6621,9 +6644,6 @@ var ColorRenderer = class _ColorRenderer extends ColorRendererBase {
         context.recordEdit(match, text);
         swatch.setColor(ev.data);
       });
-      if (propertyData.property.name === "color") {
-        void this.#addColorContrastInfo(swatchIcon);
-      }
     }
     const { onColor } = context.callbacks;
     if (onColor) {
@@ -6634,15 +6654,6 @@ var ColorRenderer = class _ColorRenderer extends ColorRendererBase {
       );
     }
     return swatch;
-  }
-  async #addColorContrastInfo(swatchIcon) {
-    const cssModel = this.#stylesContainer.cssModel();
-    const node = this.#stylesContainer.node();
-    if (!cssModel || typeof node?.id === "undefined") {
-      return;
-    }
-    const contrastInfo = new ColorPicker.ContrastInfo.ContrastInfo(await cssModel.getBackgroundColors(node.id));
-    swatchIcon.setContrastInfo(contrastInfo);
   }
 };
 var LightDarkColorRendererBase = rendererBase(SDK4.CSSPropertyParserMatchers.LightDarkColorMatch);
@@ -9715,7 +9726,8 @@ __export(StylePropertiesSection_exports, {
   KeyframePropertiesSection: () => KeyframePropertiesSection,
   PositionTryRuleSection: () => PositionTryRuleSection,
   RegisteredPropertiesSection: () => RegisteredPropertiesSection,
-  StylePropertiesSection: () => StylePropertiesSection
+  StylePropertiesSection: () => StylePropertiesSection,
+  matchesLayerFilter: () => matchesLayerFilter
 });
 import "../../ui/components/tooltips/tooltips.js";
 import "../../ui/kit/kit.js";
@@ -9895,6 +9907,12 @@ var createEagerly = () => {
 };
 var STYLE_TAG = "<style>";
 var DEFAULT_MAX_PROPERTIES = 50;
+function matchesLayerFilter(layerName, regex) {
+  if (!layerName) {
+    return false;
+  }
+  return regex.test(layerName) || regex.source.includes("@") && !regex.test(" ") && regex.test(`@layer ${layerName}`);
+}
 var renderSelectors = (selectors, onNavigateSelector) => html14`${selectors.map((selector, index) => html14`${index > 0 ? ", " : nothing5}<span class=${classMap5({
   "simple-selector": true,
   "selector-matches": selector.matches,
@@ -11277,7 +11295,9 @@ var StylePropertiesSection = class _StylePropertiesSection {
       }
     }
     const regex = this.stylesContainer.filterRegex();
-    const hideRule = !hasMatchingChild && regex !== null && !regex.test(Components2.Linkifier.Linkifier.untruncatedTextContent(this.element));
+    const rule = this.styleInternal.parentRule;
+    const matchesLayer = regex !== null && rule instanceof SDK5.CSSRule.CSSStyleRule && rule.layers.length > 0 && matchesLayerFilter(SDK5.CSSModel.CSSModel.formatLayerName(rule.layers), regex);
+    const hideRule = !hasMatchingChild && !matchesLayer && regex !== null && !regex.test(Components2.Linkifier.Linkifier.untruncatedTextContent(this.element));
     this.#visible = !hideRule;
     this.#render();
     if (!hideRule && this.styleInternal.parentRule) {
@@ -12648,6 +12668,11 @@ var stylesSidebarPane_css_default = `/**
   &.layer-separator {
     display: flex;
     align-items: baseline;
+
+    .filter-match {
+      background-color: var(--sys-color-tonal-container);
+      color: var(--sys-color-on-surface);
+    }
   }
 
   &.empty-section {
@@ -12973,7 +12998,8 @@ function renderSectionBlockTitleContent(block, onRevealLayer) {
     return html15`
       <div>${title.text}</div>
       ${title.canRevealLayer ? html15`
-        <button class="link" title=${i18nString8(UIStrings8.clickToRevealLayer)}
+        <button class=${classMap6({ link: true, "filter-match": block.layerFilterMatch })}
+            title=${i18nString8(UIStrings8.clickToRevealLayer)}
             jslog=${VisualLogging9.action("css-layers").track({ click: true })}
             @click=${() => onRevealLayer(title.layerName ?? "")}>
           ${title.layerName}
@@ -13251,6 +13277,7 @@ var StylesSidebarPane = class _StylesSidebarPane extends StylesSidebarPaneBase {
         expandable: block.expandable,
         expanded: block.expanded,
         hidden: block.isHidden(),
+        layerFilterMatch: Boolean(!block.isHidden() && this.#filterRegex && block.title?.canRevealLayer && block.title.layerName && matchesLayerFilter(block.title.layerName, this.#filterRegex)),
         sections: block.sections.map((section5) => ({
           key: section5,
           mount: (renderElement) => {
@@ -14764,7 +14791,7 @@ var SectionBlock = class _SectionBlock {
         `layer:${parentBlockId}:${name2}`
       );
     }
-    const name = layers.map((layer) => SDK6.CSSModel.CSSModel.readableLayerName(layer.text)).join(".");
+    const name = SDK6.CSSModel.CSSModel.formatLayerName(layers);
     return new _SectionBlock(
       { text: i18nString8(UIStrings8.layer), jslogContext: "layer", layerName: name, canRevealLayer: true },
       false,
@@ -16410,7 +16437,6 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common8.Objec
   #propertyData;
   #swatchPopoverHelper;
   #swatch;
-  #contrastInfo;
   #boundSpectrumChanged;
   #boundSpectrumResized;
   #boundOnScroll;
@@ -16423,7 +16449,6 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common8.Objec
     this.#swatchPopoverHelper = swatchPopoverHelper;
     this.#swatch = swatch;
     this.#swatch.addEventListener(InlineEditor3.ColorSwatch.ClickEvent.eventName, this.#iconClick.bind(this));
-    this.#contrastInfo = null;
     this.#boundSpectrumChanged = this.#spectrumChanged.bind(this);
     this.#boundSpectrumResized = this.#spectrumResized.bind(this);
     this.#boundOnScroll = this.#onScroll.bind(this);
@@ -16451,9 +16476,6 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common8.Objec
     }
     return { title: "CSS Variables", mutable: false, matchUserFormat: true, colors, colorNames };
   }
-  setContrastInfo(contrastInfo) {
-    this.#contrastInfo = contrastInfo;
-  }
   #iconClick(event) {
     event.consume(true);
     this.showPopover();
@@ -16470,15 +16492,25 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common8.Objec
     if (!color) {
       return;
     }
-    this.#spectrum = new ColorPicker2.Spectrum.Spectrum(this.#contrastInfo);
+    const cssModel = this.#propertyData.stylesContainer().cssModel();
+    const nodeId = this.#propertyData.stylesContainer().node()?.id;
+    const contrastInfo = this.#propertyData.property.name === "color" && cssModel && nodeId !== void 0 ? new ColorPicker.ContrastInfo.ContrastInfo(
+      null,
+      /* isLoading= */
+      true
+    ) : null;
+    this.#spectrum = new ColorPicker.Spectrum.Spectrum(contrastInfo);
     this.#spectrum.color = color;
     this.#spectrum.addPalette(this.#generateCSSVariablesPalette());
+    if (contrastInfo && cssModel && nodeId !== void 0) {
+      void this.#refreshContrastInfo(cssModel, nodeId, contrastInfo, this.#spectrum);
+    }
     this.#spectrum.element.addEventListener(
-      ColorPicker2.Spectrum.SizeChangedEvent.eventName,
+      ColorPicker.Spectrum.SizeChangedEvent.eventName,
       this.#boundSpectrumResized
     );
     this.#spectrum.element.addEventListener(
-      ColorPicker2.Spectrum.ColorChangedEvent.eventName,
+      ColorPicker.Spectrum.ColorChangedEvent.eventName,
       this.#boundSpectrumChanged
     );
     this.#swatchPopoverHelper.show(this.#spectrum, this.#swatch, this.#onPopoverHidden.bind(this));
@@ -16501,6 +16533,18 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common8.Objec
       );
     }
     UI15.Context.Context.instance().setFlavor(_ColorSwatchPopoverIcon, this);
+  }
+  async #refreshContrastInfo(cssModel, nodeId, contrastInfo, spectrum) {
+    let bgColors = null;
+    try {
+      bgColors = await cssModel.getBackgroundColors(nodeId) ?? null;
+    } catch {
+      bgColors = null;
+    }
+    if (this.#spectrum !== spectrum) {
+      return;
+    }
+    contrastInfo.update(bgColors);
   }
   #spectrumResized() {
     this.#swatchPopoverHelper.reposition();
@@ -16561,11 +16605,11 @@ var ColorSwatchPopoverIcon = class _ColorSwatchPopoverIcon extends Common8.Objec
     }
     if (this.#spectrum) {
       this.#spectrum.element.removeEventListener(
-        ColorPicker2.Spectrum.SizeChangedEvent.eventName,
+        ColorPicker.Spectrum.SizeChangedEvent.eventName,
         this.#boundSpectrumResized
       );
       this.#spectrum.element.removeEventListener(
-        ColorPicker2.Spectrum.ColorChangedEvent.eventName,
+        ColorPicker.Spectrum.ColorChangedEvent.eventName,
         this.#boundSpectrumChanged
       );
     }
@@ -28955,7 +28999,7 @@ var StandaloneStylesContainer = class extends StandaloneStylesContainerBase {
       this.#onCSSModelChanged,
       this
     );
-    this.#computedStyleModelInternal.dispose();
+    this.#computedStyleModelInternal[Symbol.dispose]();
     this.#linkifier?.dispose();
     this.#linkifier = null;
   }

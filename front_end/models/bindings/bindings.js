@@ -7279,7 +7279,11 @@ var PresentationSourceFrameMessageManager = class {
 };
 var PresentationConsoleMessageManager = class {
   #sourceFrameMessageManager;
+  #targetManager;
+  #showFetchAndXhr4xxErrorsSetting;
   constructor(targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding) {
+    this.#targetManager = targetManager;
+    this.#showFetchAndXhr4xxErrorsSetting = targetManager.settings.resolve(SDK13.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
     this.#sourceFrameMessageManager = new PresentationSourceFrameMessageManager(
       targetManager,
       workspace,
@@ -7297,13 +7301,18 @@ var PresentationConsoleMessageManager = class {
       SDK13.ConsoleModel.Events.ConsoleCleared,
       () => this.#sourceFrameMessageManager.clear()
     );
+    this.#showFetchAndXhr4xxErrorsSetting.addChangeListener(this.#onShowFetchAndXhr4xxErrorsChanged, this);
   }
   enable() {
     this.#sourceFrameMessageManager.enable();
   }
+  #onShowFetchAndXhr4xxErrorsChanged() {
+    this.#sourceFrameMessageManager.clear();
+    SDK13.ConsoleModel.ConsoleModel.allMessagesUnordered(this.#targetManager).forEach(this.#consoleMessageAdded, this);
+  }
   #consoleMessageAdded(consoleMessage) {
     const runtimeModel = consoleMessage.runtimeModel();
-    if (!consoleMessage.isErrorOrWarning() || !consoleMessage.runtimeModel() || consoleMessage.source === Log.LogEntrySource.Violation || !runtimeModel) {
+    if (!consoleMessage.isErrorOrWarning() || !runtimeModel || consoleMessage.source === Log.LogEntrySource.Violation || consoleMessage.isFetchOrXhr4xx() && !this.#showFetchAndXhr4xxErrorsSetting.get()) {
       return;
     }
     const level = consoleMessage.level === Log.LogEntryLevel.Error ? Workspace20.UISourceCode.Message.Level.ERROR : Workspace20.UISourceCode.Message.Level.WARNING;
@@ -7317,6 +7326,7 @@ var PresentationConsoleMessageManager = class {
 var PresentationSourceFrameMessageHelper = class {
   #debuggerModel;
   #cssModel;
+  #clearGeneration = 0;
   #presentationMessages = /* @__PURE__ */ new Map();
   #locationPool;
   #workspace;
@@ -7352,6 +7362,7 @@ var PresentationSourceFrameMessageHelper = class {
     );
   }
   async addMessage(message, source) {
+    const generation = this.#clearGeneration;
     const presentation = new PresentationSourceFrameMessage(
       message,
       this.#locationPool,
@@ -7361,6 +7372,10 @@ var PresentationSourceFrameMessageHelper = class {
     const location = this.#rawLocation(source) ?? this.#cssLocation(source) ?? this.#uiLocation(source);
     if (location) {
       await presentation.updateLocationSource(location);
+    }
+    if (this.#clearGeneration !== generation) {
+      presentation.dispose();
+      return;
     }
     if (source.url) {
       let messages = this.#presentationMessages.get(source.url);
@@ -7454,6 +7469,7 @@ var PresentationSourceFrameMessageHelper = class {
     this.#debuggerReset();
   }
   #debuggerReset() {
+    this.#clearGeneration++;
     const presentations = Array.from(this.#presentationMessages.values()).flat();
     for (const { presentation } of presentations) {
       presentation.dispose();

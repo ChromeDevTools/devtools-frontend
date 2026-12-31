@@ -10,5 +10,5 @@ export declare class SettingsStateProvider extends Common.ObjectWrapper.ObjectWr
     allStates(): State[];
     reveal(kind: StateKind): Promise<void>;
     reset(kind: StateKind): void;
-    dispose(): void;
+    [Symbol.dispose](): void;
 }

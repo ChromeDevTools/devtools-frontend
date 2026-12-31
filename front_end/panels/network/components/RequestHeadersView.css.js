@@ -55,7 +55,8 @@ export default `/*
 
   .row {
     display: flex;
-    line-height: var(--sys-typescale-body3-5-line-height);
+    align-items: baseline;
+    line-height: var(--sys-typescale-body3-line-height);
     padding-left: var(--sys-size-5);
     gap: var(--sys-size-6);
     user-select: text;
@@ -77,6 +78,7 @@ export default `/*
   .header-name {
     color: var(--sys-color-on-surface-subtle);
     font: var(--sys-typescale-body5-medium);
+    line-height: inherit;
     width: 30%;
     min-width: var(--sys-size-23);
     max-width: var(--sys-size-28);
@@ -89,7 +91,8 @@ export default `/*
     display: flex;
     align-items: center;
     gap: var(--sys-size-2);
-    font: var(--sys-typescale-body4-regular);
+    font-family: var(--monospace-font-family);
+    font-size: var(--monospace-font-size);
   }
 
   .header-name,

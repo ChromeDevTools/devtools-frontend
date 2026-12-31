@@ -34,12 +34,6 @@ export function getIssueKindIconName(issueKind) {
             return 'issue-text-filled';
     }
 }
-function toIconGroup(iconName, sizeOverride) {
-    if (sizeOverride) {
-        return { iconName, iconWidth: sizeOverride, iconHeight: sizeOverride };
-    }
-    return { iconName };
-}
 export var DisplayMode;
 (function (DisplayMode) {
     DisplayMode["OMIT_EMPTY"] = "OmitEmpty";
@@ -148,21 +142,20 @@ export class IssueCounter extends HTMLElement {
                     return kind === mostImportant ? `${count}` : undefined;
             }
         };
-        const iconSize = '2ex';
         const accessibleName = this.#accessibleName ??
             getIssueCountsEnumeration(this.#issuesManager, this.#displayMode !== "ShowAlways" /* DisplayMode.SHOW_ALWAYS */);
         const data = {
             groups: [
                 {
-                    ...toIconGroup(getIssueKindIconName("PageError" /* IssuesManager.Issue.IssueKind.PAGE_ERROR */), iconSize),
+                    iconName: getIssueKindIconName("PageError" /* IssuesManager.Issue.IssueKind.PAGE_ERROR */),
                     text: countToString("PageError" /* IssuesManager.Issue.IssueKind.PAGE_ERROR */, this.#counts[0]),
                 },
                 {
-                    ...toIconGroup(getIssueKindIconName("BreakingChange" /* IssuesManager.Issue.IssueKind.BREAKING_CHANGE */), iconSize),
+                    iconName: getIssueKindIconName("BreakingChange" /* IssuesManager.Issue.IssueKind.BREAKING_CHANGE */),
                     text: countToString("BreakingChange" /* IssuesManager.Issue.IssueKind.BREAKING_CHANGE */, this.#counts[1]),
                 },
                 {
-                    ...toIconGroup(getIssueKindIconName("Improvement" /* IssuesManager.Issue.IssueKind.IMPROVEMENT */), iconSize),
+                    iconName: getIssueKindIconName("Improvement" /* IssuesManager.Issue.IssueKind.IMPROVEMENT */),
                     text: countToString("Improvement" /* IssuesManager.Issue.IssueKind.IMPROVEMENT */, this.#counts[2]),
                 },
             ],

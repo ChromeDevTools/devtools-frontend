@@ -13,7 +13,18 @@
     "skipLibCheck": true
   },
   "files": [
+    "../../../../../../for_agents/src/formatters/CommentFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/ConsoleFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/ConsoleFormatterGrouping.test.ts",
+    "../../../../../../for_agents/src/formatters/CssFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/HeapSnapshotFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/IssueFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/LogpointFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/MemoryMetricsFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/NetworkFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/RemoteObjectFormatter.test.ts",
     "../../../../../../for_agents/src/formatters/WebAuthnFormatter.test.ts",
+    "../../../../../../for_agents/src/formatters/snapshotFormatter.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -21,7 +32,34 @@
   ],
   "references": [
     {
+      "path": "base-tsconfig.ref.json"
+    },
+    {
       "path": "formatters-tsconfig.ref.json"
+    },
+    {
+      "path": "../page-tsconfig.ref.json"
+    },
+    {
+      "path": "../types-tsconfig.ref.json"
+    },
+    {
+      "path": "../../tests/helpers-tsconfig.ref.json"
+    },
+    {
+      "path": "../collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "../devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "../third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/utils-tsconfig.ref.json"
     }
   ]
 }

@@ -65,9 +65,17 @@ const str_ = i18n.i18n.registerUIStrings('ui/legacy/components/color_picker/Cont
 const i18nString = i18n.i18n.getLocalizedString.bind(undefined, str_);
 export const DEFAULT_VIEW = (input, output, target) => {
     const contrastInfoNotAvailable = html `<div class="no-contrast-info-available">${i18nString(UIStrings.noContrastInformationAvailable)}</div>`;
-    if (input.isNull) {
-        render(contrastInfoNotAvailable, target, { container: { classes: ['flex-none'] } });
-        return;
+    switch (input.state) {
+        case 'loading':
+            render(nothing, target, { container: { classes: ['flex-none', 'spectrum-contrast-details', 'collapsed'] } });
+            return;
+        case 'unavailable':
+            render(contrastInfoNotAvailable, target, { container: { classes: ['flex-none'] } });
+            return;
+        case 'loaded':
+            break;
+        default:
+            Platform.assertNever(input, `Unexpected contrast details state: ${JSON.stringify(input)}`);
     }
     const showHelp = (event) => {
         input.onShowHelp();
@@ -99,9 +107,9 @@ export const DEFAULT_VIEW = (input, output, target) => {
           <span>${input.contrastRatio === null ? nothing :
         input.useAPCA ? `${Platform.NumberUtilities.floor(input.contrastRatio, 2)}%` :
             Platform.NumberUtilities.floor(input.contrastRatio, 2)}</span>
-          <devtools-icon name="checkmark" @click=${showHelp}></devtools-icon>
-          <devtools-icon name="check-double" @click=${showHelp}></devtools-icon>
-          <devtools-icon name="clear" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="checkmark" class="checkmark" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="check-double" class="check-double" @click=${showHelp}></devtools-icon>
+          <devtools-icon name="clear" class="clear" @click=${showHelp}></devtools-icon>
         </span>
         <devtools-toolbar class="expand">
           <devtools-button
@@ -231,11 +239,19 @@ export class ContrastDetails extends ContrastDetailsBase {
         if (!this.#contrastInfo) {
             return;
         }
-        const isNull = this.#contrastInfo.isNull();
+        if (this.#contrastInfo.isLoading()) {
+            this.#view({ state: 'loading' }, undefined, this.contentElement);
+            return;
+        }
+        if (this.#contrastInfo.isNull()) {
+            this.#stopPickingColorWithoutUpdate();
+            this.#view({ state: 'unavailable' }, undefined, this.contentElement);
+            return;
+        }
         const useAPCA = this.#useAPCA();
         const fgColor = this.#contrastInfo.color();
         const bgColor = this.#contrastInfo.bgColor();
-        const contrastRatio = !isNull && fgColor && bgColor ?
+        const contrastRatio = fgColor && bgColor ?
             (useAPCA ? this.#contrastInfo.contrastRatioAPCA() : this.#contrastInfo.contrastRatio()) :
             null;
         let apca;
@@ -269,6 +285,7 @@ export class ContrastDetails extends ContrastDetailsBase {
             }
         }
         this.#view({
+            state: 'loaded',
             toggleBackgroundColorPicker: this.#toggleColorPicker,
             onSuggestColor: this.#onSuggestColor,
             toggleExpand: this.#toggleExpanded,
@@ -276,7 +293,6 @@ export class ContrastDetails extends ContrastDetailsBase {
             colorPickerActive: this.#colorPickerActive,
             expanded: this.#expanded,
             expanderId: this.#expanderId,
-            isNull,
             useAPCA,
             fgColor,
             bgColor,
@@ -380,14 +396,19 @@ export class ContrastDetails extends ContrastDetailsBase {
         this.requestUpdate();
     }
     stopPickingColor() {
+        if (this.#stopPickingColorWithoutUpdate()) {
+            this.requestUpdate();
+        }
+    }
+    #stopPickingColorWithoutUpdate() {
         if (!this.#colorPickerActive) {
-            return;
+            return false;
         }
         this.#colorPickerActive = false;
         Host.InspectorFrontendHost.InspectorFrontendHostInstance.setEyeDropperActive(/* enabled*/ false);
         this.dispatchEventToListeners("background-color-picker-will-be-toggled" /* Events.BACKGROUND_COLOR_PICKER_WILL_BE_TOGGLED */, /* enabled*/ false);
         Host.InspectorFrontendHost.InspectorFrontendHostInstance.events.removeEventListener(Host.InspectorFrontendHostAPI.Events.EyeDropperPickedColor, this.#bgColorPicked, this);
-        this.requestUpdate();
+        return true;
     }
     #bgColorPicked({ data: rgbColor, }) {
         const rgba = [rgbColor.r, rgbColor.g, rgbColor.b, (rgbColor.a / 2.55 | 0) / 100];

@@ -64,7 +64,7 @@ export class StandaloneStylesContainer extends StandaloneStylesContainerBase {
     willHide() {
         super.willHide();
         this.#computedStyleModelInternal.removeEventListener("CSSModelChanged" /* ComputedStyle.ComputedStyleModel.Events.CSS_MODEL_CHANGED */, this.#onCSSModelChanged, this);
-        this.#computedStyleModelInternal.dispose();
+        this.#computedStyleModelInternal[Symbol.dispose]();
         this.#linkifier?.dispose();
         this.#linkifier = null;
     }

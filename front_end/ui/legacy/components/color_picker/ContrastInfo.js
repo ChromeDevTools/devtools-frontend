@@ -3,27 +3,36 @@
 // found in the LICENSE file.
 import * as Common from '../../../../core/common/common.js';
 export class ContrastInfo extends Common.ObjectWrapper.ObjectWrapper {
-    #isNull;
-    #contrastRatio;
-    #contrastRatioAPCA;
-    contrastRatioThresholds;
-    #contrastRatioAPCAThreshold;
-    fgColor;
-    #bgColor;
+    #isNull = true;
+    #isLoading = false;
+    #contrastRatio = null;
+    #contrastRatioAPCA = null;
+    contrastRatioThresholds = null;
+    #contrastRatioAPCAThreshold = 0;
+    fgColor = null;
+    #bgColor = null;
     #colorFormat;
-    constructor(contrastInfo) {
+    constructor(contrastInfo, isLoading = false) {
         super();
+        this.#isLoading = isLoading && !contrastInfo;
+        this.#applyContrastInfo(contrastInfo);
+    }
+    update(contrastInfo) {
+        this.#isLoading = false;
+        this.#applyContrastInfo(contrastInfo);
+        this.dispatchEventToListeners("ContrastInfoUpdated" /* Events.CONTRAST_INFO_UPDATED */);
+    }
+    isLoading() {
+        return this.#isLoading;
+    }
+    #applyContrastInfo(contrastInfo) {
         this.#isNull = true;
         this.#contrastRatio = null;
         this.#contrastRatioAPCA = null;
         this.contrastRatioThresholds = null;
         this.#contrastRatioAPCAThreshold = 0;
-        this.fgColor = null;
         this.#bgColor = null;
-        if (!contrastInfo) {
-            return;
-        }
-        if (!contrastInfo.computedFontSize || !contrastInfo.computedFontWeight) {
+        if (!contrastInfo || !contrastInfo.computedFontSize || !contrastInfo.computedFontWeight) {
             return;
         }
         this.#isNull = false;

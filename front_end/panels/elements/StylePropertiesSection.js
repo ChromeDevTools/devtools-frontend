@@ -129,6 +129,16 @@ const { classMap, ifDefined, ref, repeat, styleMap } = Directives;
 const createEagerly = () => { };
 const STYLE_TAG = '<style>';
 const DEFAULT_MAX_PROPERTIES = 50;
+/**
+ * Returns whether a Styles pane filter regex matches a formatted CSS `@layer`
+ * name, or the `@layer <name>` form when the pattern includes `@`.
+ */
+export function matchesLayerFilter(layerName, regex) {
+    if (!layerName) {
+        return false;
+    }
+    return regex.test(layerName) || (regex.source.includes('@') && !regex.test(' ') && regex.test(`@layer ${layerName}`));
+}
 // clang-format off
 const renderSelectors = (selectors, onNavigateSelector) => html `${selectors.map((selector, index) => html `${index > 0 ? ', ' : nothing}<span class=${classMap({
     'simple-selector': true,
@@ -1481,7 +1491,10 @@ export class StylePropertiesSection {
             }
         }
         const regex = this.stylesContainer.filterRegex();
-        const hideRule = !hasMatchingChild && regex !== null &&
+        const rule = this.styleInternal.parentRule;
+        const matchesLayer = regex !== null && rule instanceof SDK.CSSRule.CSSStyleRule && rule.layers.length > 0 &&
+            matchesLayerFilter(SDK.CSSModel.CSSModel.formatLayerName(rule.layers), regex);
+        const hideRule = !hasMatchingChild && !matchesLayer && regex !== null &&
             !regex.test(Components.Linkifier.Linkifier.untruncatedTextContent(this.element));
         this.#visible = !hideRule;
         this.#render();

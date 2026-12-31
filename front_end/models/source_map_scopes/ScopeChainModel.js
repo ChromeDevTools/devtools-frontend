@@ -18,6 +18,7 @@ import * as Common from '../../core/common/common.js';
 export class ScopeChainModel extends Common.ObjectWrapper.ObjectWrapper {
     #callFrame;
     #scopeChainResolver;
+    #disposables = new DisposableStack();
     /** We use the `Throttler` here to make sure that `#boundUpdate` is not run multiple times simultanously */
     #throttler = new Common.Throttler.Throttler(5);
     #boundUpdate = this.#update.bind(this);
@@ -25,12 +26,14 @@ export class ScopeChainModel extends Common.ObjectWrapper.ObjectWrapper {
         super();
         this.#callFrame = callFrame;
         this.#scopeChainResolver = scopeChainResolver;
-        this.#scopeChainResolver.addEventListener("ScopeChainInvalidated" /* ScopeChainResolverEvents.SCOPE_CHAIN_INVALIDATED */, this.#scopeChainInvalidated, this);
+        this.#disposables.use(this.#scopeChainResolver.addEventListener("ScopeChainInvalidated" /* ScopeChainResolverEvents.SCOPE_CHAIN_INVALIDATED */, this.#scopeChainInvalidated, this));
+        this.#disposables.defer(() => {
+            this.listeners?.clear();
+        });
         void this.#throttler.schedule(this.#boundUpdate);
     }
-    dispose() {
-        this.#scopeChainResolver.removeEventListener("ScopeChainInvalidated" /* ScopeChainResolverEvents.SCOPE_CHAIN_INVALIDATED */, this.#scopeChainInvalidated, this);
-        this.listeners?.clear();
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     resolveScopeChain() {
         return this.#scopeChainResolver.resolveScopeChain(this.#callFrame);

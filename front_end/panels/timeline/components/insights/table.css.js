@@ -11,7 +11,6 @@ export default `/*
 
 table {
   width: 100%;
-  padding: 5px 0;
   border-collapse: collapse;
 }
 
@@ -46,7 +45,7 @@ table tbody th {
 }
 
 table th[scope='row'] {
-  padding: 3px 0;
+  padding: var(--sys-size-2) 0;
   word-break: normal;
   overflow-wrap: anywhere;
 }

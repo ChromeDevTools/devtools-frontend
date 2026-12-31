@@ -5,7 +5,7 @@
     "declarationDir": ".",
     "emitDeclarationOnly": true,
     "outDir": ".",
-    "rootDir": "../../../../../../../for_agents/tests/telemetry/watchdog",
+    "rootDir": "../../../../../../../for_agents/src/telemetry/watchdog",
     "rootDirs": [
       "../../../../../../../",
       "../../../../"
@@ -13,8 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
-    "../../../../../../../for_agents/tests/telemetry/watchdog/ClearcutSender.test.ts",
-    "../../../../../../../for_agents/tests/telemetry/watchdog/main.test.ts",
+    "../../../../../../../for_agents/src/telemetry/watchdog/ClearcutSender.test.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -22,10 +21,10 @@
   ],
   "references": [
     {
-      "path": "../../../src/telemetry/types-tsconfig.ref.json"
+      "path": "watchdog-tsconfig.ref.json"
     },
     {
-      "path": "../../../src/telemetry/watchdog/watchdog-tsconfig.ref.json"
+      "path": "../types-tsconfig.ref.json"
     }
   ]
 }

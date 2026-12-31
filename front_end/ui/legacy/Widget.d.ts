@@ -46,6 +46,11 @@ export declare class WidgetElement<WidgetT extends AnyWidget> extends HTMLElemen
     cloneNode(deep: boolean): Node;
     focus(): void;
 }
+declare global {
+    interface HTMLElementTagNameMap {
+        'devtools-widget': WidgetElement<AnyWidget>;
+    }
+}
 export declare class WidgetDirective extends Lit.Directive.Directive {
     #private;
     constructor(partInfo: Lit.Directive.PartInfo);

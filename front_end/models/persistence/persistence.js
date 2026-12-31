@@ -1131,20 +1131,28 @@ function hostFileSystemTypeToPlatformFileSystemType(type) {
 var FileSystemWorkspaceBinding = class {
   isolatedFileSystemManager;
   #workspace;
-  #eventListeners;
+  #disposables = new DisposableStack();
   #boundFileSystems = /* @__PURE__ */ new Map();
   constructor(isolatedFileSystemManager, workspace) {
     this.isolatedFileSystemManager = isolatedFileSystemManager;
     this.#workspace = workspace;
-    this.#eventListeners = [
-      this.isolatedFileSystemManager.addEventListener("FileSystemAdded" /* FileSystemAdded */, this.#onFileSystemAdded, this),
-      this.isolatedFileSystemManager.addEventListener("FileSystemRemoved" /* FileSystemRemoved */, this.#onFileSystemRemoved, this),
-      this.isolatedFileSystemManager.addEventListener(
-        "FileSystemFilesChanged" /* FileSystemFilesChanged */,
-        this.#fileSystemFilesChanged,
-        this
-      )
-    ];
+    this.#disposables.use(
+      this.isolatedFileSystemManager.addEventListener("FileSystemAdded" /* FileSystemAdded */, this.#onFileSystemAdded, this)
+    );
+    this.#disposables.use(
+      this.isolatedFileSystemManager.addEventListener("FileSystemRemoved" /* FileSystemRemoved */, this.#onFileSystemRemoved, this)
+    );
+    this.#disposables.use(this.isolatedFileSystemManager.addEventListener(
+      "FileSystemFilesChanged" /* FileSystemFilesChanged */,
+      this.#fileSystemFilesChanged,
+      this
+    ));
+    this.#disposables.defer(() => {
+      for (const fileSystem of this.#boundFileSystems.values()) {
+        fileSystem[Symbol.dispose]();
+        this.#boundFileSystems.delete(fileSystem.fileSystem().path());
+      }
+    });
     void this.isolatedFileSystemManager.waitForFileSystems().then(this.#onFileSystemsLoaded.bind(this));
   }
   static projectId(fileSystemPath) {
@@ -1195,7 +1203,7 @@ var FileSystemWorkspaceBinding = class {
     const fileSystem = event.data;
     const boundFileSystem = this.#boundFileSystems.get(fileSystem.path());
     if (boundFileSystem) {
-      boundFileSystem.dispose();
+      boundFileSystem[Symbol.dispose]();
     }
     this.#boundFileSystems.delete(fileSystem.path());
   }
@@ -1223,12 +1231,8 @@ var FileSystemWorkspaceBinding = class {
       paths.removed.get(fileSystemPath).forEach((path) => fileSystem.removeUISourceCode(path));
     }
   }
-  dispose() {
-    Common4.EventTarget.removeEventListeners(this.#eventListeners);
-    for (const fileSystem of this.#boundFileSystems.values()) {
-      fileSystem.dispose();
-      this.#boundFileSystems.delete(fileSystem.fileSystem().path());
-    }
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
 };
 var FileSystem = class extends Workspace.Workspace.ProjectStore {
@@ -1458,7 +1462,7 @@ var FileSystem = class extends Workspace.Workspace.ProjectStore {
   tooltipForURL(url) {
     return this.#fileSystem.tooltipForURL(url);
   }
-  dispose() {
+  [Symbol.dispose]() {
     this.removeProject();
   }
 };
@@ -2574,6 +2578,7 @@ var AutomaticFileSystemWorkspaceBinding = class _AutomaticFileSystemWorkspaceBin
   #fileSystem = null;
   #isolatedFileSystemManager;
   #workspace;
+  #disposables = new DisposableStack();
   /**
    * @internal
    */
@@ -2581,21 +2586,26 @@ var AutomaticFileSystemWorkspaceBinding = class _AutomaticFileSystemWorkspaceBin
     this.#automaticFileSystemManager = automaticFileSystemManager;
     this.#isolatedFileSystemManager = isolatedFileSystemManager;
     this.#workspace = workspace;
-    this.#automaticFileSystemManager.addEventListener(
+    this.#disposables.use(this.#automaticFileSystemManager.addEventListener(
       "AutomaticFileSystemChanged" /* AUTOMATIC_FILE_SYSTEM_CHANGED */,
       this.#update,
       this
-    );
-    this.#isolatedFileSystemManager.addEventListener(
+    ));
+    this.#disposables.use(this.#isolatedFileSystemManager.addEventListener(
       "FileSystemAdded" /* FileSystemAdded */,
       this.#update,
       this
-    );
-    this.#isolatedFileSystemManager.addEventListener(
+    ));
+    this.#disposables.use(this.#isolatedFileSystemManager.addEventListener(
       "FileSystemRemoved" /* FileSystemRemoved */,
       this.#update,
       this
-    );
+    ));
+    this.#disposables.defer(() => {
+      if (this.#fileSystem) {
+        this.#workspace.removeProject(this.#fileSystem);
+      }
+    });
     this.#update();
   }
   /**
@@ -2633,29 +2643,12 @@ var AutomaticFileSystemWorkspaceBinding = class _AutomaticFileSystemWorkspaceBin
   static removeInstance() {
     if (Root4.DevToolsContext.globalInstance().has(_AutomaticFileSystemWorkspaceBinding)) {
       const automaticFileSystemWorkspaceBinding = Root4.DevToolsContext.globalInstance().get(_AutomaticFileSystemWorkspaceBinding);
-      automaticFileSystemWorkspaceBinding.#dispose();
+      automaticFileSystemWorkspaceBinding[Symbol.dispose]();
       Root4.DevToolsContext.globalInstance().delete(_AutomaticFileSystemWorkspaceBinding);
     }
   }
-  #dispose() {
-    if (this.#fileSystem) {
-      this.#workspace.removeProject(this.#fileSystem);
-    }
-    this.#automaticFileSystemManager.removeEventListener(
-      "AutomaticFileSystemChanged" /* AUTOMATIC_FILE_SYSTEM_CHANGED */,
-      this.#update,
-      this
-    );
-    this.#isolatedFileSystemManager.removeEventListener(
-      "FileSystemAdded" /* FileSystemAdded */,
-      this.#update,
-      this
-    );
-    this.#isolatedFileSystemManager.removeEventListener(
-      "FileSystemRemoved" /* FileSystemRemoved */,
-      this.#update,
-      this
-    );
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
   #update() {
     const automaticFileSystem = this.#automaticFileSystemManager.automaticFileSystem;

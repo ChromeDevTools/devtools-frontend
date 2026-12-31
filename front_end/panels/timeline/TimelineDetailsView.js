@@ -11,7 +11,6 @@ import * as Tracing from '../../services/tracing/tracing.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import { Directive, Directives, html, noChange, nothing, render } from '../../ui/lit/lit.js';
-import * as SettingsUI from '../../ui/settings/settings.js';
 import * as VisualLogging from '../../ui/visual_logging/visual_logging.js';
 import * as TimelineComponents from './components/components.js';
 import { EventsTimelineTreeView } from './EventsTimelineTreeView.js';
@@ -781,7 +780,8 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
         if (Trace.Types.Events.isPaint(event) || Trace.Types.Events.isRasterTask(event)) {
             this.showEventInPaintProfiler(event);
         }
-        if (Trace.Types.Events.isRecalcStyle(event)) {
+        if (Trace.Types.Events.isRecalcStyle(event) &&
+            this.#parsedTrace?.data.SelectorStats.dataForRecalcStyleEvent.has(event)) {
             this.showAggregatedSelectorStats([event]);
         }
     }
@@ -812,12 +812,13 @@ export class TimelineDetailsPane extends TimelineDetailsPaneBase {
             selection: this.#selection,
         };
         this.#closeExtraTabs();
-        // Find all recalculate style events data from range
-        const isSelectorStatsEnabled = Common.Settings.Settings.instance()
-            .resolve(SettingsUI.TimelineSettings.timelineCaptureSelectorStatsSettingDescriptor)
-            .get();
-        if (this.#selectedEvents && isSelectorStatsEnabled) {
-            const eventsInRange = Trace.Helpers.Trace.findRecalcStyleEvents(this.#selectedEvents, Trace.Helpers.Timing.milliToMicro(startTime), Trace.Helpers.Timing.milliToMicro(endTime));
+        // Show aggregated selector stats when the selected range contains
+        // recalculate style events with selector stats data.
+        const selectorStatsData = this.#parsedTrace.data.SelectorStats.dataForRecalcStyleEvent;
+        if (selectorStatsData.size > 0) {
+            const eventsInRange = Trace.Helpers.Trace
+                .findRecalcStyleEvents(this.#selectedEvents, Trace.Helpers.Timing.milliToMicro(startTime), Trace.Helpers.Timing.milliToMicro(endTime))
+                .filter(event => selectorStatsData.has(event));
             if (eventsInRange.length > 0) {
                 this.showAggregatedSelectorStats(eventsInRange);
             }

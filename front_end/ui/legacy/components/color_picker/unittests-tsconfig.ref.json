@@ -15,6 +15,7 @@
   "files": [
     "../../../../../../../../front_end/ui/legacy/components/color_picker/ColorFormatSpec.test.ts",
     "../../../../../../../../front_end/ui/legacy/components/color_picker/ContrastDetails.test.ts",
+    "../../../../../../../../front_end/ui/legacy/components/color_picker/ContrastOverlay.test.ts",
     "../../../../../../../../front_end/ui/legacy/components/color_picker/Spectrum.test.ts",
     "../../../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../../../front_end/global_typings/global_defs.d.ts",

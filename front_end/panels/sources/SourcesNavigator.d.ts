@@ -64,6 +64,7 @@ export declare const OVERRIDES_NAVIGATOR_DEFAULT_VIEW: OverridesNavigatorViewFun
 export declare class OverridesNavigatorView extends SourcesNavigatorView {
     #private;
     private constructor();
+    wasShown(): void;
     static instance(opts?: {
         forceNew: boolean | null;
     }): OverridesNavigatorView;

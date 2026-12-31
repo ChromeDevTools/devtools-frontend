@@ -141,7 +141,7 @@ import * as SourceMapsResolver9 from "../../models/trace_source_maps_resolver/tr
 import * as Workspace8 from "../../models/workspace/workspace.js";
 import * as ThemeSupport25 from "../../ui/legacy/theme_support/theme_support.js";
 import { html as html17, render as render14 } from "../../ui/lit/lit.js";
-import * as SettingsUI5 from "../../ui/settings/settings.js";
+import * as SettingsUI4 from "../../ui/settings/settings.js";
 import * as TimelineComponents7 from "./components/components.js";
 
 // ../../front_end/panels/timeline/ExtensionTrackAppender.ts
@@ -3532,7 +3532,6 @@ import * as Tracing6 from "../../services/tracing/tracing.js";
 import * as Components3 from "../../ui/legacy/components/utils/utils.js";
 import * as UI15 from "../../ui/legacy/legacy.js";
 import { Directive, Directives as Directives9, html as html13, noChange, nothing as nothing8, render as render12 } from "../../ui/lit/lit.js";
-import * as SettingsUI4 from "../../ui/settings/settings.js";
 import * as VisualLogging11 from "../../ui/visual_logging/visual_logging.js";
 import * as TimelineComponents5 from "./components/components.js";
 
@@ -19966,7 +19965,7 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
     if (Trace31.Types.Events.isPaint(event) || Trace31.Types.Events.isRasterTask(event)) {
       this.showEventInPaintProfiler(event);
     }
-    if (Trace31.Types.Events.isRecalcStyle(event)) {
+    if (Trace31.Types.Events.isRecalcStyle(event) && this.#parsedTrace?.data.SelectorStats.dataForRecalcStyleEvent.has(event)) {
       this.showAggregatedSelectorStats([event]);
     }
   }
@@ -19997,13 +19996,13 @@ var TimelineDetailsPane = class _TimelineDetailsPane extends TimelineDetailsPane
       selection: this.#selection
     };
     this.#closeExtraTabs();
-    const isSelectorStatsEnabled = Common15.Settings.Settings.instance().resolve(SettingsUI4.TimelineSettings.timelineCaptureSelectorStatsSettingDescriptor).get();
-    if (this.#selectedEvents && isSelectorStatsEnabled) {
+    const selectorStatsData = this.#parsedTrace.data.SelectorStats.dataForRecalcStyleEvent;
+    if (selectorStatsData.size > 0) {
       const eventsInRange = Trace31.Helpers.Trace.findRecalcStyleEvents(
         this.#selectedEvents,
         Trace31.Helpers.Timing.milliToMicro(startTime),
         Trace31.Helpers.Timing.milliToMicro(endTime)
-      );
+      ).filter((event) => selectorStatsData.has(event));
       if (eventsInRange.length > 0) {
         this.showAggregatedSelectorStats(eventsInRange);
       }
@@ -24239,7 +24238,7 @@ var CompatibilityTracksAppender = class {
       }
     };
     const threads = Trace37.Handlers.Threads.threadsInTrace(this.#parsedTrace.data);
-    const showAllEvents = Common18.Settings.Settings.instance().resolve(SettingsUI5.TimelineSettings.timelineShowAllEventsSettingDescriptor).get();
+    const showAllEvents = Common18.Settings.Settings.instance().resolve(SettingsUI4.TimelineSettings.timelineShowAllEventsSettingDescriptor).get();
     for (const { pid, tid, name, type, entries, tree } of threads) {
       if (this.#parsedTrace.data.Meta.traceIsGeneric) {
         this.#threadAppenders.push(new ThreadAppender(

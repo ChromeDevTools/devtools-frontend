@@ -170,7 +170,7 @@ export class ScopeChainSidebarPane extends UI.Widget.VBox {
         return scopeChainSidebarPaneInstance;
     }
     flavorChanged(callFrame) {
-        this.#scopeChainModel?.dispose();
+        this.#scopeChainModel?.[Symbol.dispose]();
         this.#scopeChainModel = null;
         this.#scopeChain = null;
         this.#linkifier.reset();

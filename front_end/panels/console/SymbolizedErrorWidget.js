@@ -2,14 +2,12 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 import * as Bindings from '../../models/bindings/bindings.js';
-import * as ObjectUI from '../../ui/legacy/components/object_ui/object_ui.js';
 import * as Components from '../../ui/legacy/components/utils/utils.js';
 import * as UI from '../../ui/legacy/legacy.js';
 import * as Lit from '../../ui/lit/lit.js';
-import { ConsoleViewMessage, getLongStringVisibleLength, getMaxTokenizableStringLength } from './ConsoleViewMessage.js';
+import { linkifyText } from './ConsoleLinkifier.js';
 import symbolizedErrorWidgetStyles from './symbolizedErrorWidget.css.js';
 const { html, render } = Lit;
-const { widget } = UI.Widget;
 function renderHeader(content, isCause) {
     if (isCause) {
         return html `<div class="symbolized-error-header"><span>Caused by: </span><span class="error-message-text">${content}</span></div>`;
@@ -84,20 +82,7 @@ function renderFrameSuffix(frame) {
 const DEFAULT_VIEW = (input, _output, target) => {
     const renderError = (error, isCause) => {
         if (error instanceof Bindings.SymbolizedError.UnparsableError) {
-            // linkifyWithCustomLinkifier() returns a Widget for long strings, which Lit
-            // can't render directly, so use the widget directive instead.
-            const fragment = error.errorStack.length > getMaxTokenizableStringLength() ?
-                html `${widget(ObjectUI.ObjectPropertiesSection.ExpandableTextPropertyValue, {
-                    text: error.errorStack,
-                    maxLength: getLongStringVisibleLength(),
-                })}` :
-                ConsoleViewMessage.linkifyWithCustomLinkifier(error.errorStack, (text, url, lineNumber, columnNumber) => {
-                    const options = { text, lineNumber, columnNumber, ignoreListManager: input.ignoreListManager };
-                    const linkElement = Components.Linkifier.Linkifier.linkifyURL(url, options);
-                    linkElement.tabIndex = -1;
-                    return linkElement;
-                });
-            const header = renderHeader(fragment, isCause);
+            const header = renderHeader(linkifyText(error.errorStack, { initiatorId: input.initiatorId }), isCause);
             return html `
         <span class=${isCause ? 'console-message-stack-trace-wrapper' : ''}>${header}</span>
       `;
@@ -107,11 +92,11 @@ const DEFAULT_VIEW = (input, _output, target) => {
             maxLength: UI.UIUtils.MaxLengthForDisplayedURLsInConsole,
             ignoreListManager: input.ignoreListManager,
         };
-        let headerContent = html `${error.message}`;
+        let headerContent = linkifyText(error.message, { initiatorId: input.initiatorId });
         if (error.syntaxErrorLocation) {
             const linkElement = Components.Linkifier.Linkifier.linkifyUILocation(error.syntaxErrorLocation, linkOptions);
             linkElement.tabIndex = -1;
-            headerContent = html `${error.message} (at ${linkElement})`;
+            headerContent = html `${headerContent} (at ${linkElement})`;
         }
         const header = renderHeader(headerContent, isCause);
         const syncFrames = error.stackTrace.syncFragment.frames;
@@ -143,6 +128,7 @@ export class SymbolizedErrorWidget extends UI.Widget.Widget {
     #error;
     #view;
     #ignoreListManager;
+    #initiatorId;
     constructor(element, view = DEFAULT_VIEW) {
         const host = element || document.createElement('span');
         super(host);
@@ -157,6 +143,16 @@ export class SymbolizedErrorWidget extends UI.Widget.Widget {
     }
     get ignoreListManager() {
         return this.#ignoreListManager;
+    }
+    set initiatorId(initiatorId) {
+        if (this.#initiatorId === initiatorId) {
+            return;
+        }
+        this.#initiatorId = initiatorId;
+        this.requestUpdate();
+    }
+    get initiatorId() {
+        return this.#initiatorId;
     }
     set error(error) {
         this.#error?.removeEventListener("UPDATED" /* Bindings.SymbolizedError.Events.UPDATED */, this.requestUpdate, this);
@@ -185,6 +181,7 @@ export class SymbolizedErrorWidget extends UI.Widget.Widget {
         const input = {
             error: this.#error,
             ignoreListManager: this.#ignoreListManager,
+            initiatorId: this.#initiatorId,
         };
         this.#view(input, undefined, this.contentElement);
     }

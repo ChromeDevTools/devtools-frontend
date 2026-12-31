@@ -1107,11 +1107,13 @@ export class DataGridImpl extends Common.ObjectWrapper.ObjectWrapper {
             nextSelectedNode.select();
         }
         const activeElement = UI.DOMUtilities.deepActiveElement(this.element.ownerDocument);
-        if (handled && this.element !== activeElement && !this.element.contains(activeElement)) {
-            // crbug.com/1005449, crbug.com/1329956
-            // navigational or delete keys pressed but current DataGrid panel has lost focus;
-            // re-focus to ensure subsequent keydowns can be registered within this DataGrid
-            this.element.focus();
+        if (handled && this.element !== activeElement && (nextSelectedNode || !this.element.contains(activeElement))) {
+            // crbug.com/1005449, crbug.com/1329956, crbug.com/530798882
+            // Navigational or delete keys pressed while focus was outside the DataGrid
+            // or on a child of a previously selected row (e.g., an editable cell);
+            // re-focus the DataGrid so subsequent keydowns work and virtualization
+            // detaching the old row cannot drop focus.
+            this.element.focus({ preventScroll: true });
         }
         if (handled) {
             event.consume(true);
@@ -2048,10 +2050,10 @@ export class DataGridNode {
         }
         this.#selected = true;
         this.dataGrid.selectedNode = this;
+        this.dataGrid.setHasSelection(true);
         if (this.elementInternal) {
             this.elementInternal.classList.add('selected');
             this.elementInternal.focus();
-            this.dataGrid.setHasSelection(true);
             this.dataGrid.announceSelectedGridNode();
         }
         if (!supressSelectedEvent) {
@@ -2071,9 +2073,9 @@ export class DataGridNode {
         }
         this.#selected = false;
         this.dataGrid.selectedNode = null;
+        this.dataGrid.setHasSelection(false);
         if (this.elementInternal) {
             this.elementInternal.classList.remove('selected');
-            this.dataGrid.setHasSelection(false);
         }
         if (!supressDeselectedEvent) {
             this.dataGrid.dispatchEventToListeners("DeselectedNode" /* Events.DESELECTED_NODE */);

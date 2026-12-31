@@ -41,7 +41,7 @@ export class OverlayModel extends SDKModel {
     #showDebugBordersSetting;
     #showFPSCounterSetting;
     #showScrollBottleneckRectsSetting;
-    #registeredListeners = [];
+    #settingsDisposables;
     #showViewportSizeOnResize = true;
     #persistentHighlighter;
     #sourceOrderHighlighter;
@@ -110,7 +110,8 @@ export class OverlayModel extends SDKModel {
             }
         }));
         this.registerDeferred(() => {
-            Common.EventTarget.removeEventListeners(this.#registeredListeners);
+            this.#settingsDisposables?.dispose();
+            this.#settingsDisposables = undefined;
         });
         this.#sourceOrderHighlighter = new SourceOrderHighlighter(this);
         this.#windowControls = new WindowControls(this.#domModel.cssModel());
@@ -154,14 +155,15 @@ export class OverlayModel extends SDKModel {
         return this.overlayAgent.invoke_hideHighlight();
     }
     async #wireAgentToSettings() {
-        this.#registeredListeners = [
-            this.#showPaintRectsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowPaintRects({ result: this.#showPaintRectsSetting.get() })),
-            this.#showLayoutShiftRegionsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowLayoutShiftRegions({ result: this.#showLayoutShiftRegionsSetting.get() })),
-            this.#showAdHighlightsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowAdHighlights({ show: this.#showAdHighlightsSetting.get() })),
-            this.#showDebugBordersSetting.addChangeListener(() => this.overlayAgent.invoke_setShowDebugBorders({ show: this.#showDebugBordersSetting.get() })),
-            this.#showFPSCounterSetting.addChangeListener(() => this.overlayAgent.invoke_setShowFPSCounter({ show: this.#showFPSCounterSetting.get() })),
-            this.#showScrollBottleneckRectsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowScrollBottleneckRects({ show: this.#showScrollBottleneckRectsSetting.get() })),
-        ];
+        this.#settingsDisposables?.dispose();
+        const stack = new DisposableStack();
+        stack.use(this.#showPaintRectsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowPaintRects({ result: this.#showPaintRectsSetting.get() })));
+        stack.use(this.#showLayoutShiftRegionsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowLayoutShiftRegions({ result: this.#showLayoutShiftRegionsSetting.get() })));
+        stack.use(this.#showAdHighlightsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowAdHighlights({ show: this.#showAdHighlightsSetting.get() })));
+        stack.use(this.#showDebugBordersSetting.addChangeListener(() => this.overlayAgent.invoke_setShowDebugBorders({ show: this.#showDebugBordersSetting.get() })));
+        stack.use(this.#showFPSCounterSetting.addChangeListener(() => this.overlayAgent.invoke_setShowFPSCounter({ show: this.#showFPSCounterSetting.get() })));
+        stack.use(this.#showScrollBottleneckRectsSetting.addChangeListener(() => this.overlayAgent.invoke_setShowScrollBottleneckRects({ show: this.#showScrollBottleneckRectsSetting.get() })));
+        this.#settingsDisposables = stack;
         if (this.#showPaintRectsSetting.get()) {
             void this.overlayAgent.invoke_setShowPaintRects({ result: true });
         }
@@ -190,7 +192,8 @@ export class OverlayModel extends SDKModel {
         return this.#wireAgentToSettingsPromise;
     }
     async suspendModel() {
-        Common.EventTarget.removeEventListeners(this.#registeredListeners);
+        this.#settingsDisposables?.dispose();
+        this.#settingsDisposables = undefined;
         await this.overlayAgent.invoke_disable();
     }
     async resumeModel() {

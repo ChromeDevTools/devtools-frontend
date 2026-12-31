@@ -6,7 +6,7 @@ import * as SDK from '../../core/sdk/sdk.js';
  * Callers are expected to initiate tracking of the Node themselves via the CSS
  * Model trackComputedStyleUpdatesForNode method.
  */
-export declare class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> {
+export declare class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements Disposable {
     #private;
     constructor(node?: SDK.DOMModel.DOMNode | null);
     get node(): SDK.DOMModel.DOMNode | null;
@@ -15,7 +15,7 @@ export declare class ComputedStyleModel extends Common.ObjectWrapper.ObjectWrapp
     /**
      * Clears all event listeners to ensure the instance can be GC'd without leaking memory.
      */
-    dispose(): void;
+    [Symbol.dispose](): void;
     fetchComputedStyle(): Promise<ComputedStyle | null>;
     /**
      * Fetches the CSS cascade for the node, including matched rules, inherited

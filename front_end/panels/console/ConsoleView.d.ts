@@ -22,6 +22,7 @@ export interface SettingsPaneInput {
     groupSimilarSetting: Common.Settings.Setting<boolean>;
     userActivationEvalSetting: Common.Settings.Setting<boolean>;
     showCorsErrorsSetting: Common.Settings.Setting<boolean>;
+    showFetchAndXhr4xxErrorsSetting: Common.Settings.Setting<boolean>;
 }
 export interface ProgressViewInput {
     title: string;
@@ -65,6 +66,7 @@ export interface ViewOutput {
     addSidebarMessage?: (message: ConsoleViewMessage) => void;
     shouldSidebarShowMessage?: (message: ConsoleViewMessage) => boolean;
     clearSidebar?: () => void;
+    rebuildSidebar?: (messages: ConsoleViewMessage[]) => void;
     addPin?: (expression: string, userGesture?: boolean) => void;
     searchableView?: UI.SearchableView.SearchableView;
 }

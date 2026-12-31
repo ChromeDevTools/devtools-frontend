@@ -15,9 +15,10 @@ import type * as Bindings from '../bindings/bindings.js';
  * {@link Events.SCOPE_CHAIN_INVALIDATED} event is dispatched afterwards, so consumers can re-resolve the
  * scope chain.
  */
-export declare class ScopeChainResolver extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDK.TargetManager.SDKModelObserver<SDK.DebuggerModel.DebuggerModel> {
+export declare class ScopeChainResolver extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDK.TargetManager.SDKModelObserver<SDK.DebuggerModel.DebuggerModel>, Disposable {
     #private;
     constructor(targetManager: SDK.TargetManager.TargetManager, debuggerWorkspaceBinding: Bindings.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding);
+    [Symbol.dispose](): void;
     /**
      * @deprecated Pass the `ScopeChainResolver` of the `Universe` via constructor instead.
      */

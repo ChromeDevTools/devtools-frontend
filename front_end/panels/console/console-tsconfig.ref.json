@@ -17,6 +17,7 @@
     "../../../../../../front_end/panels/console/ConsoleFilter.ts",
     "../../../../../../front_end/panels/console/ConsoleFormat.ts",
     "../../../../../../front_end/panels/console/ConsoleInsightTeaser.ts",
+    "../../../../../../front_end/panels/console/ConsoleLinkifier.ts",
     "../../../../../../front_end/panels/console/ConsolePanel.ts",
     "../../../../../../front_end/panels/console/ConsolePinPane.ts",
     "../../../../../../front_end/panels/console/ConsolePrompt.ts",

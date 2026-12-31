@@ -51,19 +51,30 @@ export class PresentationSourceFrameMessageManager {
 }
 export class PresentationConsoleMessageManager {
     #sourceFrameMessageManager;
+    #targetManager;
+    #showFetchAndXhr4xxErrorsSetting;
     constructor(targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding) {
+        this.#targetManager = targetManager;
+        this.#showFetchAndXhr4xxErrorsSetting =
+            targetManager.settings.resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
         this.#sourceFrameMessageManager = new PresentationSourceFrameMessageManager(targetManager, workspace, debuggerWorkspaceBinding, cssWorkspaceBinding);
         targetManager.addModelListener(SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.MessageAdded, event => this.#consoleMessageAdded(event.data));
         SDK.ConsoleModel.ConsoleModel.allMessagesUnordered(targetManager).forEach(this.#consoleMessageAdded, this);
         targetManager.addModelListener(SDK.ConsoleModel.ConsoleModel, SDK.ConsoleModel.Events.ConsoleCleared, () => this.#sourceFrameMessageManager.clear());
+        this.#showFetchAndXhr4xxErrorsSetting.addChangeListener(this.#onShowFetchAndXhr4xxErrorsChanged, this);
     }
     enable() {
         this.#sourceFrameMessageManager.enable();
     }
+    #onShowFetchAndXhr4xxErrorsChanged() {
+        this.#sourceFrameMessageManager.clear();
+        SDK.ConsoleModel.ConsoleModel.allMessagesUnordered(this.#targetManager).forEach(this.#consoleMessageAdded, this);
+    }
     #consoleMessageAdded(consoleMessage) {
         const runtimeModel = consoleMessage.runtimeModel();
-        if (!consoleMessage.isErrorOrWarning() || !consoleMessage.runtimeModel() ||
-            consoleMessage.source === "violation" /* Protocol.Log.LogEntrySource.Violation */ || !runtimeModel) {
+        if (!consoleMessage.isErrorOrWarning() || !runtimeModel ||
+            consoleMessage.source === "violation" /* Protocol.Log.LogEntrySource.Violation */ ||
+            (consoleMessage.isFetchOrXhr4xx() && !this.#showFetchAndXhr4xxErrorsSetting.get())) {
             return;
         }
         const level = consoleMessage.level === "error" /* Protocol.Log.LogEntryLevel.Error */ ? "Error" /* Workspace.UISourceCode.Message.Level.ERROR */ : "Warning" /* Workspace.UISourceCode.Message.Level.WARNING */;
@@ -73,6 +84,7 @@ export class PresentationConsoleMessageManager {
 export class PresentationSourceFrameMessageHelper {
     #debuggerModel;
     #cssModel;
+    #clearGeneration = 0;
     #presentationMessages = new Map();
     #locationPool;
     #workspace;
@@ -106,10 +118,15 @@ export class PresentationSourceFrameMessageHelper {
         cssModel.addEventListener(SDK.CSSModel.Events.StyleSheetAdded, event => queueMicrotask(() => this.#styleSheetAdded(event)));
     }
     async addMessage(message, source) {
+        const generation = this.#clearGeneration;
         const presentation = new PresentationSourceFrameMessage(message, this.#locationPool, this.#debuggerWorkspaceBinding, this.#cssWorkspaceBinding);
         const location = this.#rawLocation(source) ?? this.#cssLocation(source) ?? this.#uiLocation(source);
         if (location) {
             await presentation.updateLocationSource(location);
+        }
+        if (this.#clearGeneration !== generation) {
+            presentation.dispose();
+            return;
         }
         if (source.url) {
             let messages = this.#presentationMessages.get(source.url);
@@ -195,6 +212,7 @@ export class PresentationSourceFrameMessageHelper {
         this.#debuggerReset();
     }
     #debuggerReset() {
+        this.#clearGeneration++;
         const presentations = Array.from(this.#presentationMessages.values()).flat();
         for (const { presentation } of presentations) {
             presentation.dispose();

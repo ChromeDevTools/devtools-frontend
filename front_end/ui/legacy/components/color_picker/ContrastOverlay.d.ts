@@ -1,5 +1,6 @@
 import { type ContrastInfo } from './ContrastInfo.js';
 export declare class ContrastOverlay {
+    #private;
     private contrastInfo;
     private visible;
     private readonly contrastRatioSVG;

@@ -436,6 +436,11 @@ export declare class MenuButton extends HTMLElement {
     attributeChangedCallback(_: string, oldValue: string, newValue: string): void;
     connectedCallback(): void;
 }
+declare global {
+    interface HTMLElementTagNameMap {
+        'devtools-menu-button': MenuButton;
+    }
+}
 export interface Provider<T> {
     /**
      * Appends menu items to the `contextMenu` for the given `target` object.

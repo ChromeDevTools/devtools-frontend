@@ -1,6 +1,7 @@
 // Copyright 2024 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+import * as Common from '../../../core/common/common.js';
 import * as i18n from '../../../core/i18n/i18n.js';
 import * as Helpers from '../helpers/helpers.js';
 import { metricSavingsForWastedBytes } from './Common.js';
@@ -144,6 +145,14 @@ function getPixelCounts(data, paintImage) {
         displayedPixels: width * height,
     };
 }
+function getMimeType(request) {
+    const { mimeType, url } = request.args.data;
+    if (mimeType.startsWith('image/')) {
+        return mimeType;
+    }
+    const inferredMimeType = Common.ResourceType.ResourceType.mimeFromURL(url);
+    return inferredMimeType?.startsWith('image/') ? inferredMimeType : mimeType;
+}
 export function generateInsight(data, context) {
     const isWithinContext = (event) => Helpers.Timing.eventIsInBounds(event, context.bounds);
     const contextRequests = data.NetworkRequests.byTime.filter(isWithinContext);
@@ -177,7 +186,8 @@ export function generateInsight(data, context) {
         const imageBytes = Math.min(request.args.data.decodedBodyLength, request.args.data.encodedDataLength);
         const bytesPerPixel = imageBytes / imageFilePixels;
         let optimizations = [];
-        if (request.args.data.mimeType === 'image/gif') {
+        const mimeType = getMimeType(request);
+        if (mimeType === 'image/gif') {
             if (imageBytes > GIF_SIZE_THRESHOLD) {
                 const percentSavings = estimateGIFPercentSavings(request);
                 const byteSavings = Math.round(imageBytes * percentSavings);
@@ -187,7 +197,7 @@ export function generateInsight(data, context) {
         else if (bytesPerPixel > TARGET_BYTES_PER_PIXEL_AVIF) {
             const idealAvifImageSize = Math.round(TARGET_BYTES_PER_PIXEL_AVIF * imageFilePixels);
             const byteSavings = imageBytes - idealAvifImageSize;
-            if (request.args.data.mimeType !== 'image/webp' && request.args.data.mimeType !== 'image/avif') {
+            if (mimeType !== 'image/webp' && mimeType !== 'image/avif') {
                 optimizations.push({ type: ImageOptimizationType.MODERN_FORMAT_OR_COMPRESSION, byteSavings });
             }
             else {

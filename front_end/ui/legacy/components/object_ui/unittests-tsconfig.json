@@ -82,6 +82,9 @@
     },
     {
       "path": "../../../lit/bundle-tsconfig.ref.json"
+    },
+    {
+      "path": "../utils/bundle-tsconfig.ref.json"
     }
   ]
 }

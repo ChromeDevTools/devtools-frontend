@@ -454,7 +454,7 @@ var UIStrings2 = {
   /**
    * @description Label for the setting that controls how links are handled in the UI.
    */
-  linkHandling: "Link handling"
+  linkHandling: "Link handling:"
 };
 var str_2 = i18n3.i18n.registerUIStrings("ui/legacy/components/utils/Linkifier.ts", UIStrings2);
 var i18nString2 = i18n3.i18n.getLocalizedString.bind(void 0, str_2);
@@ -1123,7 +1123,7 @@ var Linkifier = class _Linkifier extends Common2.ObjectWrapper.ObjectWrapper {
     const hashSplit = TextUtils.TextUtils.Utils.splitStringByRegexes(string, [/[a-f0-9]{20,}/g]);
     for (const match of hashSplit) {
       if (match.regexIndex === -1) {
-        UI.UIUtils.createTextChild(link3, match.value);
+        UI.UIUtils.createTextChild(link3, Platform2.StringUtilities.safeEscapeUnicode(match.value));
       } else {
         UI.UIUtils.createTextChild(link3, match.value.substring(0, 7));
         _Linkifier.appendHiddenText(link3, match.value.substring(7));

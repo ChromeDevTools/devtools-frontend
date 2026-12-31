@@ -4,6 +4,7 @@ import * as Common from '../common/common.js';
 import * as Platform from '../platform/platform.js';
 import * as TextUtils from '../text_utils/text_utils.js';
 import { CSSFontFace } from './CSSFontFace.js';
+import type { CSSLayer } from './CSSLayer.js';
 import { CSSLocation } from './CSSLocation.js';
 import { CSSMatchedStyles } from './CSSMatchedStyles.js';
 import { CSSMedia } from './CSSMedia.js';
@@ -38,6 +39,7 @@ export declare class CSSModel extends SDKModel<EventTypes> {
     createRawLocationsByURL(sourceURL: Platform.DevToolsPath.UrlString, lineNumber: number, columnNumber?: number | undefined): CSSLocation[];
     sourceMapManager(): SourceMapManager<CSSStyleSheetHeader>;
     static readableLayerName(text: string): string;
+    static formatLayerName(layers: readonly CSSLayer[]): string;
     static trimSourceURL(text: string): string;
     domModel(): DOMModel;
     trackComputedStyleUpdatesForNode(nodeId: Protocol.DOM.NodeId | undefined): Promise<void>;

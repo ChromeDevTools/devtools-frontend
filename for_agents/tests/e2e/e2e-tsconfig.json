@@ -49,6 +49,9 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
+    "../../../../../../for_agents/tests/e2e/accessibility-snapshot.test.ts",
+    "../../../../../../for_agents/tests/e2e/browser-context.test.ts",
+    "../../../../../../for_agents/tests/e2e/browser-launch.test.ts",
     "../../../../../../for_agents/tests/e2e/chrome-devtools-commands.test.ts",
     "../../../../../../for_agents/tests/e2e/chrome-devtools-disabled-tools.test.ts",
     "../../../../../../for_agents/tests/e2e/chrome-devtools-disclaimers.test.ts",
@@ -57,8 +60,39 @@
     "../../../../../../for_agents/tests/e2e/chrome-devtools-performance.test.ts",
     "../../../../../../for_agents/tests/e2e/chrome-devtools-start-stop.test.ts",
     "../../../../../../for_agents/tests/e2e/chrome-devtools-status.test.ts",
+    "../../../../../../for_agents/tests/e2e/console-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/daemon-process.test.ts",
+    "../../../../../../for_agents/tests/e2e/daemon-symlink-security.test.ts",
+    "../../../../../../for_agents/tests/e2e/devtools-target-universe.test.ts",
+    "../../../../../../for_agents/tests/e2e/discarded-tabs.test.ts",
+    "../../../../../../for_agents/tests/e2e/input-tools.test.ts",
     "../../../../../../for_agents/tests/e2e/lazy-startup.test.ts",
+    "../../../../../../for_agents/tests/e2e/lighthouse-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/logpoints.test.ts",
+    "../../../../../../for_agents/tests/e2e/mcp-client-e2e.test.ts",
+    "../../../../../../for_agents/tests/e2e/mcp-server.test.ts",
+    "../../../../../../for_agents/tests/e2e/memory-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/network-blocking.test.ts",
+    "../../../../../../for_agents/tests/e2e/network-override-measurements.test.ts",
+    "../../../../../../for_agents/tests/e2e/network-overrides.test.ts",
+    "../../../../../../for_agents/tests/e2e/page-navigation-and-styles.test.ts",
+    "../../../../../../for_agents/tests/e2e/page-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/performance-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/pwa-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/response-formatting.test.ts",
+    "../../../../../../for_agents/tests/e2e/screencast-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/screenshot-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/script-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/server-shutdown.test.ts",
+    "../../../../../../for_agents/tests/e2e/slim-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/telemetry-watchdog.test.ts",
     "../../../../../../for_agents/tests/e2e/telemetry.test.ts",
+    "../../../../../../for_agents/tests/e2e/third-party-developer-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/tool-execution.test.ts",
+    "../../../../../../for_agents/tests/e2e/wait-for-stable-dom.test.ts",
+    "../../../../../../for_agents/tests/e2e/webauthn-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/webmcp-tools.test.ts",
+    "../../../../../../for_agents/tests/e2e/workspace-roots.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -69,10 +103,61 @@
       "path": "../helpers-tsconfig.ref.json"
     },
     {
+      "path": "../../src/core-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/mcp_lib-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/page-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/types-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/collectors/collectors-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/config/config-tsconfig.ref.json"
+    },
+    {
       "path": "../../src/daemon/daemon-tsconfig.ref.json"
     },
     {
       "path": "../../src/daemon/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/devtools/devtools-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/formatters/formatters-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/processors/processors-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/telemetry/telemetry-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/third_party/third_party-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/tools/tools-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/tools/categories-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/tools/definition-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/tools/slim/slim-tsconfig.ref.json"
+    },
+    {
+      "path": "../../src/utils/utils-tsconfig.ref.json"
+    },
+    {
+      "path": "../trace-processing/fixtures/fixtures-tsconfig.ref.json"
     }
   ]
 }

@@ -49,23 +49,13 @@
     "useUnknownInCatchVariables": false
   },
   "files": [
-    "../../../../../../for_agents/tests/daemon/chrome-devtools-cli.test.ts",
     "../../../../../../for_agents/tests/daemon/cli-mocks.ts",
-    "../../../../../../for_agents/tests/daemon/client.test.ts",
-    "../../../../../../for_agents/tests/daemon/symlink.test.ts",
-    "../../../../../../for_agents/tests/daemon/utils.test.ts",
     "../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../node_modules/@types/filesystem/index.d.ts",
     "../../../../../../node_modules/@types/filewriter/index.d.ts"
   ],
   "references": [
-    {
-      "path": "../helpers-tsconfig.ref.json"
-    },
-    {
-      "path": "../../src/types-tsconfig.ref.json"
-    },
     {
       "path": "../../src/config/config-tsconfig.ref.json"
     },

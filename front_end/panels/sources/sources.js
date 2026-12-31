@@ -8930,22 +8930,40 @@ var OVERRIDES_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
 var overridesNavigatorViewInstance;
 var OverridesNavigatorView = class _OverridesNavigatorView extends SourcesNavigatorView {
   #view;
+  #lastProject = null;
+  #lastActive = false;
   constructor(element, view = OVERRIDES_NAVIGATOR_DEFAULT_VIEW) {
     super(element);
     this.#view = view;
-    Persistence5.NetworkPersistenceManager.NetworkPersistenceManager.instance().addEventListener(
+  }
+  wasShown() {
+    super.wasShown();
+    const networkPersistenceManager = Persistence5.NetworkPersistenceManager.NetworkPersistenceManager.instance();
+    this.registerMountDisposable(networkPersistenceManager.addEventListener(
       Persistence5.NetworkPersistenceManager.Events.PROJECT_CHANGED,
       this.#updateProjectAndUI,
       this
-    );
-    Persistence5.NetworkPersistenceManager.NetworkPersistenceManager.instance().addEventListener(
+    ));
+    this.registerMountDisposable(networkPersistenceManager.addEventListener(
       Persistence5.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED,
       this.#updateProjectAndUI,
       this
-    );
+    ));
     const workspace = Workspace7.Workspace.WorkspaceImpl.instance();
-    workspace.addEventListener(Workspace7.Workspace.Events.ProjectAdded, this.#onProjectAddOrRemoved, this);
-    workspace.addEventListener(Workspace7.Workspace.Events.ProjectRemoved, this.#onProjectAddOrRemoved, this);
+    this.registerMountDisposable(
+      workspace.addEventListener(Workspace7.Workspace.Events.ProjectAdded, this.#onProjectAddOrRemoved, this)
+    );
+    this.registerMountDisposable(
+      workspace.addEventListener(Workspace7.Workspace.Events.ProjectRemoved, this.#onProjectAddOrRemoved, this)
+    );
+    const currentProject = networkPersistenceManager.project();
+    const currentActive = networkPersistenceManager.active();
+    if (this.navigatorView && (currentProject !== this.#lastProject || currentActive !== this.#lastActive)) {
+      this.#updateProjectAndUI();
+    } else {
+      this.#lastProject = currentProject;
+      this.#lastActive = currentActive;
+    }
   }
   static instance(opts = { forceNew: null }) {
     const { forceNew } = opts;
@@ -8985,10 +9003,13 @@ var OverridesNavigatorView = class _OverridesNavigatorView extends SourcesNaviga
     this.requestUpdate();
   }
   #updateProjectAndUI() {
+    const networkPersistenceManager = Persistence5.NetworkPersistenceManager.NetworkPersistenceManager.instance();
+    const project = networkPersistenceManager.project();
+    this.#lastProject = project;
+    this.#lastActive = networkPersistenceManager.active();
     const navigatorView = this.navigatorView;
     if (navigatorView) {
       navigatorView.reset();
-      const project = Persistence5.NetworkPersistenceManager.NetworkPersistenceManager.instance().project();
       if (project) {
         navigatorView.tryAddProject(project);
       }
@@ -15932,6 +15953,8 @@ var SourcesPanel = class _SourcesPanel extends UI17.Panel.Panel {
   #callstackPane;
   #lastModificationTime;
   #paused;
+  #updateDebuggerButtonsGeneration = 0;
+  #pendingDebuggerPausedEvent = false;
   #switchToPausedTargetTimeout;
   #extensionSidebarPanesContainer;
   #debuggerSidebarTabbedLocation = null;
@@ -16198,13 +16221,18 @@ var SourcesPanel = class _SourcesPanel extends UI17.Panel.Panel {
     if (!this.#paused && Common16.Settings.Settings.instance().resolve(Settings11.SourcesSettings.autoFocusOnDebuggerPausedEnabledSettingDescriptor).get()) {
       void this.setAsCurrentPanel();
     }
+    const previousGeneration = this.#updateDebuggerButtonsGeneration;
     if (UI17.Context.Context.instance().flavor(SDK13.Target.Target) === debuggerModel.target()) {
       this.#showDebuggerPausedDetails(details);
     } else if (!this.#paused) {
       UI17.Context.Context.instance().setFlavor(SDK13.Target.Target, debuggerModel.target());
     }
     Badges2.UserBadges.instance().recordAction(Badges2.BadgeAction.DEBUGGER_PAUSED);
-    window.dispatchEvent(new CustomEvent("DevTools.DebuggerPaused", { bubbles: true, cancelable: true }));
+    if (this.#paused && this.#updateDebuggerButtonsGeneration !== previousGeneration) {
+      this.#pendingDebuggerPausedEvent = true;
+    } else {
+      window.dispatchEvent(new CustomEvent("DevTools.DebuggerPaused", { bubbles: true, cancelable: true }));
+    }
   }
   #debugInfoAttached(event) {
     const { debuggerModel } = event.data;
@@ -16373,16 +16401,23 @@ var SourcesPanel = class _SourcesPanel extends UI17.Panel.Panel {
     await this.#sourcesView.showSourceLocation(uiLocation.uiSourceCode, uiLocation, void 0, true);
   }
   async #updateDebuggerButtonsAndStatus() {
+    const generation = ++this.#updateDebuggerButtonsGeneration;
     const currentTarget = UI17.Context.Context.instance().flavor(SDK13.Target.Target);
     const currentDebuggerModel = currentTarget ? currentTarget.model(SDK13.DebuggerModel.DebuggerModel) : null;
     const paused = this.#paused;
-    const details = currentDebuggerModel ? currentDebuggerModel.debuggerPausedDetails() : null;
+    if (!paused) {
+      this.#pendingDebuggerPausedEvent = false;
+    }
+    const details = paused && currentDebuggerModel ? currentDebuggerModel.debuggerPausedDetails() : null;
     await this.#debuggerPausedMessage.render(
       details,
       Bindings10.DebuggerWorkspaceBinding.DebuggerWorkspaceBinding.instance(),
       Breakpoints4.BreakpointManager.BreakpointManager.instance()
     );
     await this.#debuggerPausedMessage.updateComplete;
+    if (generation !== this.#updateDebuggerButtonsGeneration) {
+      return;
+    }
     if (!currentDebuggerModel) {
       this.#togglePauseAction.setEnabled(false);
       this.#stepOverAction.setEnabled(false);
@@ -16406,6 +16441,10 @@ var SourcesPanel = class _SourcesPanel extends UI17.Panel.Panel {
     }
     if (details) {
       this.updateDebuggerButtonsAndStatusForTest();
+    }
+    if (paused && this.#pendingDebuggerPausedEvent) {
+      this.#pendingDebuggerPausedEvent = false;
+      window.dispatchEvent(new CustomEvent("DevTools.DebuggerPaused", { bubbles: true, cancelable: true }));
     }
   }
   updateDebuggerButtonsAndStatusForTest() {
@@ -17039,7 +17078,7 @@ var UIStrings19 = {
   /**
    * @description Text in the call stack sidebar of the Sources panel
    */
-  callStack: "Call Stack",
+  callStack: "Call stack",
   /**
    * @description Not paused message element text content in the call stack sidebar of the Sources panel
    */
@@ -19064,7 +19103,7 @@ var ScopeChainSidebarPane = class _ScopeChainSidebarPane extends UI22.Widget.VBo
     return scopeChainSidebarPaneInstance;
   }
   flavorChanged(callFrame) {
-    this.#scopeChainModel?.dispose();
+    this.#scopeChainModel?.[Symbol.dispose]();
     this.#scopeChainModel = null;
     this.#scopeChain = null;
     this.#linkifier.reset();

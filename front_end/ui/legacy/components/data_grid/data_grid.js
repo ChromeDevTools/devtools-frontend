@@ -1475,8 +1475,8 @@ var DataGridImpl = class _DataGridImpl extends Common.ObjectWrapper.ObjectWrappe
       nextSelectedNode.select();
     }
     const activeElement = UI.DOMUtilities.deepActiveElement(this.element.ownerDocument);
-    if (handled && this.element !== activeElement && !this.element.contains(activeElement)) {
-      this.element.focus();
+    if (handled && this.element !== activeElement && (nextSelectedNode || !this.element.contains(activeElement))) {
+      this.element.focus({ preventScroll: true });
     }
     if (handled) {
       event.consume(true);
@@ -2400,10 +2400,10 @@ var DataGridNode = class {
     }
     this.#selected = true;
     this.dataGrid.selectedNode = this;
+    this.dataGrid.setHasSelection(true);
     if (this.elementInternal) {
       this.elementInternal.classList.add("selected");
       this.elementInternal.focus();
-      this.dataGrid.setHasSelection(true);
       this.dataGrid.announceSelectedGridNode();
     }
     if (!supressSelectedEvent) {
@@ -2423,9 +2423,9 @@ var DataGridNode = class {
     }
     this.#selected = false;
     this.dataGrid.selectedNode = null;
+    this.dataGrid.setHasSelection(false);
     if (this.elementInternal) {
       this.elementInternal.classList.remove("selected");
-      this.dataGrid.setHasSelection(false);
     }
     if (!supressDeselectedEvent) {
       this.dataGrid.dispatchEventToListeners("DeselectedNode" /* DESELECTED_NODE */);
@@ -2820,6 +2820,7 @@ var ViewportDataGrid = class extends ViewportDataGridBase {
     const viewportState = this.calculateVisibleNodes(clientHeight, nextScrollTop);
     const visibleNodes = viewportState.visibleNodes;
     const visibleNodesSet = new Set(visibleNodes);
+    const hadFocus = this.element.hasFocus();
     for (let i = 0; i < this.visibleNodes.length; ++i) {
       const oldNode = this.visibleNodes[i];
       if (!visibleNodesSet.has(oldNode) && oldNode.attached()) {
@@ -2828,6 +2829,9 @@ var ViewportDataGrid = class extends ViewportDataGridBase {
           element.remove();
         }
       }
+    }
+    if (hadFocus && !this.element.hasFocus()) {
+      this.element.focus({ preventScroll: true });
     }
     let previousElement = this.topFillerRowElement();
     const tBody = this.dataTableBody;

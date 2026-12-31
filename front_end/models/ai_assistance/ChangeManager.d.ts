@@ -10,10 +10,10 @@ export interface Change {
  * Keeps track of changes done by the Styling agent. Currently, it is
  * primarily for stylesheet generation based on all changes.
  */
-export declare class ChangeManager {
+export declare class ChangeManager implements Disposable {
     #private;
     constructor(targetManager: SDK.TargetManager.TargetManager);
-    dispose(): void;
+    [Symbol.dispose](): void;
     clear(): Promise<void>;
     addChange(cssModel: SDK.CSSModel.CSSModel, frameId: Protocol.Page.FrameId, change: Change): Promise<string>;
 }

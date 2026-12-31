@@ -6,7 +6,7 @@ import * as Common from '../../../core/common/common.js';
 import { html, render } from '../../../ui/lit/lit.js';
 import srgbOverlayStyles from './srgbOverlay.css.js';
 const SRGB_LABEL_HEIGHT = 10;
-const SRGB_LABEL_BOTTOM = 3;
+const SRGB_LABEL_BOTTOM = 4;
 const SRGB_TEXT_UPPER_POINT_FROM_BOTTOM = SRGB_LABEL_HEIGHT + SRGB_LABEL_BOTTOM;
 const EPSILON = 0.001;
 function isColorInSrgbGamut(hsv) {

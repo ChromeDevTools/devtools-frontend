@@ -3,7 +3,8 @@ import '../../legacy.js';
 import * as Common from '../../../../core/common/common.js';
 import * as UI from '../../legacy.js';
 import { type ContrastInfo } from './ContrastInfo.js';
-export interface ViewInput {
+export interface LoadedViewInput {
+    state: 'loaded';
     toggleBackgroundColorPicker(): void;
     onSuggestColor(suggestedColor: Common.Color.Legacy): void;
     toggleExpand(): void;
@@ -11,7 +12,6 @@ export interface ViewInput {
     colorPickerActive: boolean;
     expanded: boolean;
     expanderId: string;
-    isNull: boolean;
     useAPCA: boolean;
     fgColor: Common.Color.Legacy | null;
     bgColor: Common.Color.Legacy | null;
@@ -33,6 +33,11 @@ export interface ViewInput {
         suggestedColor?: Common.Color.Legacy;
     };
 }
+export type ViewInput = {
+    state: 'loading';
+} | {
+    state: 'unavailable';
+} | LoadedViewInput;
 export type View = (input: ViewInput, output: undefined, target: HTMLElement) => void;
 export declare const DEFAULT_VIEW: View;
 declare const ContrastDetailsBase: Common.ObjectWrapper.EventMixin<EventTypes, typeof UI.Widget.Widget>;

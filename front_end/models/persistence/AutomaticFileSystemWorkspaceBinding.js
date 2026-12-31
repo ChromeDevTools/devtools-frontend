@@ -127,6 +127,7 @@ export class AutomaticFileSystemWorkspaceBinding {
     #fileSystem = null;
     #isolatedFileSystemManager;
     #workspace;
+    #disposables = new DisposableStack();
     /**
      * @internal
      */
@@ -134,9 +135,14 @@ export class AutomaticFileSystemWorkspaceBinding {
         this.#automaticFileSystemManager = automaticFileSystemManager;
         this.#isolatedFileSystemManager = isolatedFileSystemManager;
         this.#workspace = workspace;
-        this.#automaticFileSystemManager.addEventListener("AutomaticFileSystemChanged" /* AutomaticFileSystemManagerEvents.AUTOMATIC_FILE_SYSTEM_CHANGED */, this.#update, this);
-        this.#isolatedFileSystemManager.addEventListener(IsolatedFileSystemManagerEvents.FileSystemAdded, this.#update, this);
-        this.#isolatedFileSystemManager.addEventListener(IsolatedFileSystemManagerEvents.FileSystemRemoved, this.#update, this);
+        this.#disposables.use(this.#automaticFileSystemManager.addEventListener("AutomaticFileSystemChanged" /* AutomaticFileSystemManagerEvents.AUTOMATIC_FILE_SYSTEM_CHANGED */, this.#update, this));
+        this.#disposables.use(this.#isolatedFileSystemManager.addEventListener(IsolatedFileSystemManagerEvents.FileSystemAdded, this.#update, this));
+        this.#disposables.use(this.#isolatedFileSystemManager.addEventListener(IsolatedFileSystemManagerEvents.FileSystemRemoved, this.#update, this));
+        this.#disposables.defer(() => {
+            if (this.#fileSystem) {
+                this.#workspace.removeProject(this.#fileSystem);
+            }
+        });
         this.#update();
     }
     /**
@@ -167,17 +173,12 @@ export class AutomaticFileSystemWorkspaceBinding {
     static removeInstance() {
         if (Root.DevToolsContext.globalInstance().has(AutomaticFileSystemWorkspaceBinding)) {
             const automaticFileSystemWorkspaceBinding = Root.DevToolsContext.globalInstance().get(AutomaticFileSystemWorkspaceBinding);
-            automaticFileSystemWorkspaceBinding.#dispose();
+            automaticFileSystemWorkspaceBinding[Symbol.dispose]();
             Root.DevToolsContext.globalInstance().delete(AutomaticFileSystemWorkspaceBinding);
         }
     }
-    #dispose() {
-        if (this.#fileSystem) {
-            this.#workspace.removeProject(this.#fileSystem);
-        }
-        this.#automaticFileSystemManager.removeEventListener("AutomaticFileSystemChanged" /* AutomaticFileSystemManagerEvents.AUTOMATIC_FILE_SYSTEM_CHANGED */, this.#update, this);
-        this.#isolatedFileSystemManager.removeEventListener(IsolatedFileSystemManagerEvents.FileSystemAdded, this.#update, this);
-        this.#isolatedFileSystemManager.removeEventListener(IsolatedFileSystemManagerEvents.FileSystemRemoved, this.#update, this);
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     #update() {
         const automaticFileSystem = this.#automaticFileSystemManager.automaticFileSystem;

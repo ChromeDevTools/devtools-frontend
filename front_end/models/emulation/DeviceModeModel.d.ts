@@ -3,7 +3,7 @@ import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as Protocol from '../../generated/protocol.js';
 import { type EmulatedDevice, type Mode } from './EmulatedDevices.js';
-export declare class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDK.TargetManager.SDKModelObserver<SDK.EmulationModel.EmulationModel> {
+export declare class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<EventTypes> implements SDK.TargetManager.SDKModelObserver<SDK.EmulationModel.EmulationModel>, Disposable {
     #private;
     constructor(targetManager: SDK.TargetManager.TargetManager, settings: Common.Settings.Settings, multitargetNetworkManager: SDK.NetworkManager.MultitargetNetworkManager);
     static instance(opts?: {
@@ -20,7 +20,7 @@ export declare class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper<
         forceNew: boolean;
     }): DeviceModeModel | null;
     static removeInstance(): void;
-    dispose(): void;
+    [Symbol.dispose](): void;
     static widthValidator(value: string): {
         valid: boolean;
         errorMessage: (string | undefined);

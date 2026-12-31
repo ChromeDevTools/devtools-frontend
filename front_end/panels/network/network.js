@@ -4259,6 +4259,10 @@ var networkConfigView_css_default = `/*
 }
 
 .network-config-title {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--sys-size-11);
   margin-right: var(--sys-size-8);
   width: var(--sys-size-21);
 }
@@ -4279,7 +4283,6 @@ var networkConfigView_css_default = `/*
 /* Disable cache */
 
 .network-config-disable-cache {
-  line-height: var(--sys-size-12);
   border-top: none;
   padding-top: 0;
 }
@@ -4304,16 +4307,8 @@ var networkConfigView_css_default = `/*
     display: flex;
     column-gap: var(--sys-size-5);
   }
-
-  & > .network-config-title {
-    line-height: var(--sys-size-11);
-  }
 }
 /* User agent */
-
-.network-config-ua > .network-config-title {
-  line-height: var(--sys-size-9);
-}
 
 .network-config-ua-custom > input {
   display: block;
@@ -6940,7 +6935,8 @@ var RequestHeadersView_css_default = `/*
 
   .row {
     display: flex;
-    line-height: var(--sys-typescale-body3-5-line-height);
+    align-items: baseline;
+    line-height: var(--sys-typescale-body3-line-height);
     padding-left: var(--sys-size-5);
     gap: var(--sys-size-6);
     user-select: text;
@@ -6962,6 +6958,7 @@ var RequestHeadersView_css_default = `/*
   .header-name {
     color: var(--sys-color-on-surface-subtle);
     font: var(--sys-typescale-body5-medium);
+    line-height: inherit;
     width: 30%;
     min-width: var(--sys-size-23);
     max-width: var(--sys-size-28);
@@ -6974,7 +6971,8 @@ var RequestHeadersView_css_default = `/*
     display: flex;
     align-items: center;
     gap: var(--sys-size-2);
-    font: var(--sys-typescale-body4-regular);
+    font-family: var(--monospace-font-family);
+    font-size: var(--monospace-font-size);
   }
 
   .header-name,

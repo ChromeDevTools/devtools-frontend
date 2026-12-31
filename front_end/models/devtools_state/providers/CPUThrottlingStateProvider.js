@@ -11,15 +11,13 @@ const NO_CPU_THROTTLING_RATE = 1;
  */
 export class CPUThrottlingStateProvider extends Common.ObjectWrapper.ObjectWrapper {
     #cpuThrottlingManager;
-    #eventListeners;
+    #disposables = new DisposableStack();
     constructor(cpuThrottlingManager) {
         super();
         this.#cpuThrottlingManager = cpuThrottlingManager;
-        this.#eventListeners = [
-            this.#cpuThrottlingManager.addEventListener("RateChanged" /* SDK.CPUThrottlingManager.Events.RATE_CHANGED */, () => {
-                this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, this.#toState());
-            }),
-        ];
+        this.#disposables.use(this.#cpuThrottlingManager.addEventListener("RateChanged" /* SDK.CPUThrottlingManager.Events.RATE_CHANGED */, () => {
+            this.dispatchEventToListeners("StateChanged" /* Events.STATE_CHANGED */, this.#toState());
+        }));
     }
     allStates() {
         return [this.#toState()];
@@ -43,8 +41,8 @@ export class CPUThrottlingStateProvider extends Common.ObjectWrapper.ObjectWrapp
             isDefault: rate === NO_CPU_THROTTLING_RATE,
         };
     }
-    dispose() {
-        Common.EventTarget.removeEventListeners(this.#eventListeners);
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
 }
 //# sourceMappingURL=CPUThrottlingStateProvider.js.map

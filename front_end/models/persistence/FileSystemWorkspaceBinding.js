@@ -10,16 +10,20 @@ import { Events } from './IsolatedFileSystemManager.js';
 export class FileSystemWorkspaceBinding {
     isolatedFileSystemManager;
     #workspace;
-    #eventListeners;
+    #disposables = new DisposableStack();
     #boundFileSystems = new Map();
     constructor(isolatedFileSystemManager, workspace) {
         this.isolatedFileSystemManager = isolatedFileSystemManager;
         this.#workspace = workspace;
-        this.#eventListeners = [
-            this.isolatedFileSystemManager.addEventListener(Events.FileSystemAdded, this.#onFileSystemAdded, this),
-            this.isolatedFileSystemManager.addEventListener(Events.FileSystemRemoved, this.#onFileSystemRemoved, this),
-            this.isolatedFileSystemManager.addEventListener(Events.FileSystemFilesChanged, this.#fileSystemFilesChanged, this),
-        ];
+        this.#disposables.use(this.isolatedFileSystemManager.addEventListener(Events.FileSystemAdded, this.#onFileSystemAdded, this));
+        this.#disposables.use(this.isolatedFileSystemManager.addEventListener(Events.FileSystemRemoved, this.#onFileSystemRemoved, this));
+        this.#disposables.use(this.isolatedFileSystemManager.addEventListener(Events.FileSystemFilesChanged, this.#fileSystemFilesChanged, this));
+        this.#disposables.defer(() => {
+            for (const fileSystem of this.#boundFileSystems.values()) {
+                fileSystem[Symbol.dispose]();
+                this.#boundFileSystems.delete(fileSystem.fileSystem().path());
+            }
+        });
         void this.isolatedFileSystemManager.waitForFileSystems().then(this.#onFileSystemsLoaded.bind(this));
     }
     static projectId(fileSystemPath) {
@@ -67,7 +71,7 @@ export class FileSystemWorkspaceBinding {
         const fileSystem = event.data;
         const boundFileSystem = this.#boundFileSystems.get(fileSystem.path());
         if (boundFileSystem) {
-            boundFileSystem.dispose();
+            boundFileSystem[Symbol.dispose]();
         }
         this.#boundFileSystems.delete(fileSystem.path());
     }
@@ -95,12 +99,8 @@ export class FileSystemWorkspaceBinding {
             paths.removed.get(fileSystemPath).forEach(path => fileSystem.removeUISourceCode(path));
         }
     }
-    dispose() {
-        Common.EventTarget.removeEventListeners(this.#eventListeners);
-        for (const fileSystem of this.#boundFileSystems.values()) {
-            fileSystem.dispose();
-            this.#boundFileSystems.delete(fileSystem.fileSystem().path());
-        }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
 }
 export class FileSystem extends Workspace.Workspace.ProjectStore {
@@ -327,7 +327,7 @@ export class FileSystem extends Workspace.Workspace.ProjectStore {
     tooltipForURL(url) {
         return this.#fileSystem.tooltipForURL(url);
     }
-    dispose() {
+    [Symbol.dispose]() {
         this.removeProject();
     }
 }

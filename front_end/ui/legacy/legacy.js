@@ -16406,6 +16406,8 @@ devtools-toolbar {
   }
 
   .status-buttons {
+    display: flex;
+    align-items: center;
     padding: 0 var(--sys-size-2);
     gap: var(--sys-size-2);
   }
@@ -16415,7 +16417,6 @@ devtools-toolbar {
   }
 
   & > devtools-issue-counter {
-    margin-top: calc(-1 * var(--sys-size-3));
     padding: 0 var(--sys-size-1);
   }
 

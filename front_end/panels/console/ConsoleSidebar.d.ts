@@ -38,6 +38,7 @@ export declare class ConsoleSidebar extends ConsoleSidebarBase {
     constructor(element?: HTMLElement, view?: View);
     performUpdate(): void;
     clear(): void;
+    rebuild(messages: ConsoleViewMessage[]): void;
     onMessageAdded(viewMessage: ConsoleViewMessage): void;
     shouldBeVisible(viewMessage: ConsoleViewMessage): boolean;
 }

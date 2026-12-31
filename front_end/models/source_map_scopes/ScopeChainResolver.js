@@ -22,10 +22,21 @@ import { resolveScopeChain } from './NamesResolver.js';
 export class ScopeChainResolver extends Common.ObjectWrapper.ObjectWrapper {
     #debuggerWorkspaceBinding;
     #cache = new WeakMap();
+    #disposables = new DisposableStack();
+    #modelDisposables = new Map();
     constructor(targetManager, debuggerWorkspaceBinding) {
         super();
         this.#debuggerWorkspaceBinding = debuggerWorkspaceBinding;
-        targetManager.observeModels(SDK.DebuggerModel.DebuggerModel, this);
+        this.#disposables.use(targetManager.observeModels(SDK.DebuggerModel.DebuggerModel, this));
+        this.#disposables.defer(() => {
+            for (const stack of this.#modelDisposables.values()) {
+                stack.dispose();
+            }
+            this.#modelDisposables.clear();
+        });
+    }
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
     /**
      * @deprecated Pass the `ScopeChainResolver` of the `Universe` via constructor instead.
@@ -35,16 +46,16 @@ export class ScopeChainResolver extends Common.ObjectWrapper.ObjectWrapper {
         return Root.DevToolsContext.globalInstance().get(ScopeChainResolver);
     }
     modelAdded(debuggerModel) {
-        debuggerModel.addEventListener(SDK.DebuggerModel.Events.DebugInfoAttached, this.#debugInfoAttached, this);
-        debuggerModel.addEventListener(SDK.DebuggerModel.Events.ScopeChainsInvalidated, this.#scopeChainsInvalidated, this);
-        debuggerModel.sourceMapManager().addEventListener(SDK.SourceMapManager.Events.SourceMapAttached, this.#sourceMapChanged, this);
-        debuggerModel.sourceMapManager().addEventListener(SDK.SourceMapManager.Events.SourceMapDetached, this.#sourceMapChanged, this);
+        const stack = new DisposableStack();
+        stack.use(debuggerModel.addEventListener(SDK.DebuggerModel.Events.DebugInfoAttached, this.#debugInfoAttached, this));
+        stack.use(debuggerModel.addEventListener(SDK.DebuggerModel.Events.ScopeChainsInvalidated, this.#scopeChainsInvalidated, this));
+        stack.use(debuggerModel.sourceMapManager().addEventListener(SDK.SourceMapManager.Events.SourceMapAttached, this.#sourceMapChanged, this));
+        stack.use(debuggerModel.sourceMapManager().addEventListener(SDK.SourceMapManager.Events.SourceMapDetached, this.#sourceMapChanged, this));
+        this.#modelDisposables.set(debuggerModel, stack);
     }
     modelRemoved(debuggerModel) {
-        debuggerModel.removeEventListener(SDK.DebuggerModel.Events.DebugInfoAttached, this.#debugInfoAttached, this);
-        debuggerModel.removeEventListener(SDK.DebuggerModel.Events.ScopeChainsInvalidated, this.#scopeChainsInvalidated, this);
-        debuggerModel.sourceMapManager().removeEventListener(SDK.SourceMapManager.Events.SourceMapAttached, this.#sourceMapChanged, this);
-        debuggerModel.sourceMapManager().removeEventListener(SDK.SourceMapManager.Events.SourceMapDetached, this.#sourceMapChanged, this);
+        this.#modelDisposables.get(debuggerModel)?.dispose();
+        this.#modelDisposables.delete(debuggerModel);
     }
     /**
      * Returns the (cached) resolved scope chain for `callFrame`. Repeated calls return the same promise

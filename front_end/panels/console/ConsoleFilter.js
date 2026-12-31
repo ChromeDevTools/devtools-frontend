@@ -1,6 +1,7 @@
 // Copyright 2017 The Chromium Authors
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
+import * as Common from '../../core/common/common.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import * as TextUtils from '../../core/text_utils/text_utils.js';
 export class ConsoleFilter {
@@ -55,6 +56,12 @@ export class ConsoleFilter {
             return true;
         }
         if (message.level && !this.levelsMask[message.level]) {
+            return false;
+        }
+        if (message.isFetchOrXhr4xx() &&
+            !Common.Settings.Settings.instance()
+                .resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor)
+                .get()) {
             return false;
         }
         return this.applyFilter(viewMessage) || this.parentGroupHasMatch(viewMessage.consoleGroup());

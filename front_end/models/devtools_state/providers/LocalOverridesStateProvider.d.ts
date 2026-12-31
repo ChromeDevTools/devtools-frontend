@@ -14,5 +14,5 @@ export declare class LocalOverridesStateProvider extends Common.ObjectWrapper.Ob
     allStates(): State[];
     reveal(kind: StateKind, item?: string): Promise<void>;
     reset(kind: StateKind): void;
-    dispose(): void;
+    [Symbol.dispose](): void;
 }

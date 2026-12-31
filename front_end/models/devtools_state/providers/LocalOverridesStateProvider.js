@@ -13,7 +13,7 @@ export class LocalOverridesStateProvider extends Common.ObjectWrapper.ObjectWrap
     #networkPersistenceManager;
     #targetManager;
     #overridesEnabledSetting;
-    #eventListeners;
+    #disposables = new DisposableStack();
     constructor(networkPersistenceManager, workspace, targetManager, settings) {
         super();
         this.#networkPersistenceManager = networkPersistenceManager;
@@ -26,19 +26,17 @@ export class LocalOverridesStateProvider extends Common.ObjectWrapper.ObjectWrap
         // - `INSPECTED_URL_CHANGED` for navigations to a different domain.
         // - Workspace `UISourceCode*` events because `NetworkPersistenceManager` does not emit when files in the
         //   overrides folder are added, removed, or renamed.
-        this.#targetManager.observeTargets(this);
-        this.#eventListeners = [
-            this.#networkPersistenceManager.addEventListener("ProjectChanged" /* Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED */, this.#dispatchChanged, this),
-            this.#networkPersistenceManager.addEventListener("LocalOverridesProjectUpdated" /* Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED */, this.#dispatchChanged, this),
-            this.#targetManager.addEventListener("InspectedURLChanged" /* SDK.TargetManager.Events.INSPECTED_URL_CHANGED */, event => {
-                if (event.data === this.#targetManager.primaryPageTarget()) {
-                    this.#dispatchChanged();
-                }
-            }),
-            workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, event => this.#onProjectFileChanged(event.data)),
-            workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRemoved, event => this.#onProjectFileChanged(event.data)),
-            workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRenamed, event => this.#onProjectFileChanged(event.data.uiSourceCode)),
-        ];
+        this.#disposables.use(this.#targetManager.observeTargets(this));
+        this.#disposables.use(this.#networkPersistenceManager.addEventListener("ProjectChanged" /* Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED */, this.#dispatchChanged, this));
+        this.#disposables.use(this.#networkPersistenceManager.addEventListener("LocalOverridesProjectUpdated" /* Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED */, this.#dispatchChanged, this));
+        this.#disposables.use(this.#targetManager.addEventListener("InspectedURLChanged" /* SDK.TargetManager.Events.INSPECTED_URL_CHANGED */, event => {
+            if (event.data === this.#targetManager.primaryPageTarget()) {
+                this.#dispatchChanged();
+            }
+        }));
+        this.#disposables.use(workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeAdded, event => this.#onProjectFileChanged(event.data)));
+        this.#disposables.use(workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRemoved, event => this.#onProjectFileChanged(event.data)));
+        this.#disposables.use(workspace.addEventListener(Workspace.Workspace.Events.UISourceCodeRenamed, event => this.#onProjectFileChanged(event.data.uiSourceCode)));
     }
     targetAdded(target) {
         if (target === this.#targetManager.primaryPageTarget()) {
@@ -106,9 +104,8 @@ export class LocalOverridesStateProvider extends Common.ObjectWrapper.ObjectWrap
         }
         return { ...result, isDefault: result.value.length === 0 };
     }
-    dispose() {
-        this.#targetManager.unobserveTargets(this);
-        Common.EventTarget.removeEventListeners(this.#eventListeners);
+    [Symbol.dispose]() {
+        this.#disposables.dispose();
     }
 }
 //# sourceMappingURL=LocalOverridesStateProvider.js.map

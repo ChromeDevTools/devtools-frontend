@@ -100,6 +100,11 @@ const UIStrings = {
      */
     showCorsErrorsInConsole: 'CORS errors in console',
     /**
+     * @description Label for a checkbox in the Console settings section that shows fetch() and
+     * XMLHttpRequest 4xx errors in the console.
+     */
+    showFetchAndXhr4xxErrorsInConsole: '`fetch()` and XHR 4xx errors in console',
+    /**
      * @description Tooltip for the the Console sidebar toggle in the Console panel. Command to
      * open/show the sidebar.
      */
@@ -336,6 +341,11 @@ function renderSettingsPane(input) {
         ${bindToSetting(input.showCorsErrorsSetting)}>
       ${i18nString(UIStrings.showCorsErrorsInConsole)}
     </devtools-checkbox>
+    <devtools-checkbox
+        title=${i18nString(UIStrings.showFetchAndXhr4xxErrorsInConsole)}
+        ${bindToSetting(input.showFetchAndXhr4xxErrorsSetting)}>
+      ${i18nString(UIStrings.showFetchAndXhr4xxErrorsInConsole)}
+    </devtools-checkbox>
   </div>`;
     // clang-format on
 }
@@ -450,6 +460,7 @@ export const DEFAULT_VIEW = (input, output, target) => {
         output.addSidebarMessage = message => sidebar.onMessageAdded(message);
         output.shouldSidebarShowMessage = message => sidebar.shouldBeVisible(message);
         output.clearSidebar = () => sidebar.clear();
+        output.rebuildSidebar = messages => sidebar.rebuild(messages);
     })}>
       </devtools-widget>
       <div slot="main" class="vbox flex-auto console-searchable-view"
@@ -556,6 +567,7 @@ export class ConsoleView extends UI.Widget.VBox {
     showSettingsPaneSetting;
     groupSimilarSetting;
     showCorsErrorsSetting;
+    #showFetchAndXhr4xxErrorsSetting;
     timestampsSetting;
     consoleHistoryAutocompleteSetting;
     #monitoringXHREnabledSetting;
@@ -586,6 +598,7 @@ export class ConsoleView extends UI.Widget.VBox {
     #issueCounterData;
     #issueCounterTitle = '';
     pendingSidebarMessages = [];
+    #sidebarNeedsRebuild = false;
     #pendingPromptHistoryItems = [];
     #pendingClearHistory = false;
     #pendingPromptText = null;
@@ -600,6 +613,18 @@ export class ConsoleView extends UI.Widget.VBox {
     #refilterMessages;
     #onIssuesCountUpdateBound = this.#onIssuesCountUpdate.bind(this);
     #onUpdateMessageListSettingChanged = () => this.updateMessageList();
+    #onShowFetchAndXhr4xxErrorsChanged = () => {
+        if (this.isSidebarOpen && this.#viewOutput.rebuildSidebar) {
+            this.pendingSidebarMessages = [];
+            this.#sidebarNeedsRebuild = false;
+            this.#viewOutput.rebuildSidebar(this.consoleMessages);
+        }
+        else {
+            this.#sidebarNeedsRebuild = true;
+            this.pendingSidebarMessages = [];
+        }
+        this.onFilterChanged();
+    };
     #onShowSettingsPaneChanged = () => this.requestUpdate();
     #onSinkMessageAdded = ({ data: message }) => {
         this.addSinkMessage(message);
@@ -636,6 +661,9 @@ export class ConsoleView extends UI.Widget.VBox {
         this.showCorsErrorsSetting =
             Common.Settings.Settings.instance().resolve(Settings.ConsoleSettings.consoleShowsCorsErrorsSettingDescriptor);
         this.showCorsErrorsSetting.addChangeListener(this.#onUpdateMessageListSettingChanged);
+        this.#showFetchAndXhr4xxErrorsSetting =
+            Common.Settings.Settings.instance().resolve(SDK.SDKSettings.consoleShowsFetchAndXhr4xxErrorsSettingDescriptor);
+        this.#showFetchAndXhr4xxErrorsSetting.addChangeListener(this.#onShowFetchAndXhr4xxErrorsChanged);
         this.#issueCounterData = {
             clickHandler: () => {
                 Host.userMetrics.issuesPanelOpenedFrom(Host.UserMetrics.IssueOpener.STATUS_BAR_ISSUES_COUNTER);
@@ -787,6 +815,7 @@ export class ConsoleView extends UI.Widget.VBox {
             groupSimilarSetting: this.groupSimilarSetting,
             userActivationEvalSetting: this.#userActivationEvalSetting,
             showCorsErrorsSetting: this.showCorsErrorsSetting,
+            showFetchAndXhr4xxErrorsSetting: this.#showFetchAndXhr4xxErrorsSetting,
             filteredMessagesCount: this.visibleViewMessages.length,
             searchable: this,
             messagesElement: this.messagesElement,
@@ -802,9 +831,9 @@ export class ConsoleView extends UI.Widget.VBox {
         }
         this.#renderViewportFooter();
         this.#hasRenderedOnce = true;
-        const hadPendingSidebarMessages = this.pendingSidebarMessages.length > 0;
+        const hadPendingSidebarUpdates = this.pendingSidebarMessages.length > 0 || this.#sidebarNeedsRebuild;
         this.#flushPendingSidebarMessages();
-        if (hadPendingSidebarMessages && this.pendingSidebarMessages.length === 0) {
+        if (hadPendingSidebarUpdates && this.pendingSidebarMessages.length === 0 && !this.#sidebarNeedsRebuild) {
             queueMicrotask(() => {
                 if (!this.#isDetached) {
                     this.onFilterChanged();
@@ -888,7 +917,16 @@ export class ConsoleView extends UI.Widget.VBox {
         this.requestUpdate();
     }
     #flushPendingSidebarMessages() {
-        if (!this.isSidebarOpen || this.pendingSidebarMessages.length === 0 || !this.#viewOutput.addSidebarMessage) {
+        if (!this.isSidebarOpen || !this.#viewOutput.addSidebarMessage) {
+            return;
+        }
+        if (this.#sidebarNeedsRebuild && this.#viewOutput.rebuildSidebar) {
+            this.#sidebarNeedsRebuild = false;
+            this.pendingSidebarMessages = [];
+            this.#viewOutput.rebuildSidebar(this.consoleMessages);
+            return;
+        }
+        if (this.pendingSidebarMessages.length === 0) {
             return;
         }
         for (const message of this.pendingSidebarMessages) {
@@ -1128,6 +1166,7 @@ export class ConsoleView extends UI.Widget.VBox {
         this.consoleContextSelector.dispose();
         this.groupSimilarSetting.removeChangeListener(this.#onUpdateMessageListSettingChanged);
         this.showCorsErrorsSetting.removeChangeListener(this.#onUpdateMessageListSettingChanged);
+        this.#showFetchAndXhr4xxErrorsSetting.removeChangeListener(this.#onShowFetchAndXhr4xxErrorsChanged);
         this.showSettingsPaneSetting.removeChangeListener(this.#onShowSettingsPaneChanged);
         this.consoleHistoryAutocompleteSetting.removeChangeListener(this.consoleHistoryAutocompleteChanged, this);
         this.timestampsSetting.removeChangeListener(this.consoleTimestampsSettingChanged, this);
@@ -1342,7 +1381,7 @@ export class ConsoleView extends UI.Widget.VBox {
         if (this.isSidebarOpen && this.#viewOutput.addSidebarMessage) {
             this.#viewOutput.addSidebarMessage(viewMessage);
         }
-        else {
+        else if (!this.#sidebarNeedsRebuild) {
             this.pendingSidebarMessages.push(viewMessage);
         }
         // If we already have similar messages, go slow path.
@@ -1422,6 +1461,9 @@ export class ConsoleView extends UI.Widget.VBox {
     appendMessageToEnd(viewMessage, preventCollapse) {
         if (viewMessage.consoleMessage().category === "cors" /* Protocol.Log.LogEntryCategory.Cors */ &&
             !this.showCorsErrorsSetting.get()) {
+            return;
+        }
+        if (viewMessage.consoleMessage().isFetchOrXhr4xx() && !this.#showFetchAndXhr4xxErrorsSetting.get()) {
             return;
         }
         const lastMessage = this.visibleViewMessages[this.visibleViewMessages.length - 1];
@@ -1534,6 +1576,7 @@ export class ConsoleView extends UI.Widget.VBox {
         this.groupableMessageTitle.clear();
         this.#viewOutput.clearSidebar?.();
         this.pendingSidebarMessages = [];
+        this.#sidebarNeedsRebuild = false;
         this.updateMessageList();
         this.hidePromptSuggestBox();
         this.viewport.setStickToBottom(true);

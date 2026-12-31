@@ -4,7 +4,7 @@ import * as TextUtils from '../../core/text_utils/text_utils.js';
 import * as Workspace from '../workspace/workspace.js';
 import { type IsolatedFileSystemManager } from './IsolatedFileSystemManager.js';
 import type { PlatformFileSystem, PlatformFileSystemType } from './PlatformFileSystem.js';
-export declare class FileSystemWorkspaceBinding {
+export declare class FileSystemWorkspaceBinding implements Disposable {
     #private;
     readonly isolatedFileSystemManager: IsolatedFileSystemManager;
     constructor(isolatedFileSystemManager: IsolatedFileSystemManager, workspace: Workspace.Workspace.WorkspaceImpl);
@@ -15,9 +15,9 @@ export declare class FileSystemWorkspaceBinding {
     static fileSystemSupportsAutomapping(project: Workspace.Workspace.Project): boolean;
     static completeURL(project: Workspace.Workspace.Project, relativePath: string): Platform.DevToolsPath.UrlString;
     static fileSystemPath(projectId: Platform.DevToolsPath.UrlString): Platform.DevToolsPath.UrlString;
-    dispose(): void;
+    [Symbol.dispose](): void;
 }
-export declare class FileSystem extends Workspace.Workspace.ProjectStore {
+export declare class FileSystem extends Workspace.Workspace.ProjectStore implements Disposable {
     #private;
     readonly fileSystemBaseURL: Platform.DevToolsPath.UrlString;
     constructor(fileSystemWorkspaceBinding: FileSystemWorkspaceBinding, isolatedFileSystem: PlatformFileSystem, workspace: Workspace.Workspace.WorkspaceImpl);
@@ -47,7 +47,7 @@ export declare class FileSystem extends Workspace.Workspace.ProjectStore {
     remove(): void;
     fileChanged(path: Platform.DevToolsPath.UrlString): void;
     tooltipForURL(url: Platform.DevToolsPath.UrlString): string;
-    dispose(): void;
+    [Symbol.dispose](): void;
 }
 export interface FilesChangedData {
     changed: Platform.MapUtilities.Multimap<Platform.DevToolsPath.UrlString, Platform.DevToolsPath.UrlString>;

@@ -11,5 +11,5 @@ export declare class CPUThrottlingStateProvider extends Common.ObjectWrapper.Obj
     allStates(): State[];
     reveal(kind: StateKind): Promise<void>;
     reset(kind: StateKind): void;
-    dispose(): void;
+    [Symbol.dispose](): void;
 }

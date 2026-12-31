@@ -333,32 +333,52 @@ devtools-icon.position-try-swatch-icon {
   white-space: nowrap;
 }
 
+/* Keep the color-mix swatch on the same line as the start of its color text
+   without preventing wraps inside long values. white-space: nowrap binds the
+   atomic inline swatch box to the word joiner, and U+2060 prevents a break
+   before the following sibling text. */
+.color-mix-swatch:has(> .swatch-icon) {
+  white-space: nowrap;
+
+  &::after {
+    content: "\\2060" / "";
+  }
+}
+
 .color-mix-swatch {
+  /* Diameter of each color-mix swatch circle. */
+  --swatch-size: var(--sys-size-6);
+
   display: inline;
 
   .swatch-icon {
     display: inline-grid;
-    inline-size: 15px;
+    /* Overlap two --swatch-size circles by 50% so .swatch-right starts at .swatch-left's center. */
+    inline-size: calc(var(--swatch-size) * 1.5);
     grid: [stack] 1fr / [stack] 1fr;
     margin-left: var(--sys-size-1);
     margin-right: var(--sys-size-1);
-    vertical-align: calc(-1 * var(--sys-size-1));
+    /* Scale and vertically center the --sys-size-6 swatch to match .color-swatch (9.6px rendered). */
+    transform: scale(0.8);
+    vertical-align: calc(-1 * var(--sys-size-2));
     color: var(--color); /* stylelint-disable-line plugin/use_theme_colors */
   }
 
   .swatch-icon.mix-only {
-    inline-size: 10px;
+    inline-size: var(--swatch-size);
   }
 
   .swatch {
     aspect-ratio: 1 / 1;
     display: inline-block;
-    width: 10px;
+    width: var(--swatch-size);
     border-radius: var(--sys-shape-corner-full);
     /* stylelint-disable-next-line plugin/use_theme_colors */
     background: linear-gradient(var(--color), var(--color)),
       var(--image-file-checker);
-    box-shadow: inset 0 0 0 0.5px rgb(128 128 128 / 60%); /* stylelint-disable-line plugin/use_theme_colors */
+    /* Half-pixel hairline ring around each swatch circle. */
+    /* stylelint-disable-next-line plugin/use_theme_colors */
+    box-shadow: inset 0 0 0 calc(var(--sys-size-1) / 2) rgb(128 128 128 / 60%);
     grid-area: stack;
   }
 
@@ -369,10 +389,11 @@ devtools-icon.position-try-swatch-icon {
   .swatch-mix {
     box-shadow: none;
     justify-self: end;
+    /* Half-pixel anti-aliasing feather along the overlap mask arc. */
     mask: radial-gradient(
       circle at 0% center,
       rgb(0 0 0) 50%,
-      rgb(0 0 0 / 0%) calc(50% + 0.5px)
+      rgb(0 0 0 / 0%) calc(50% + var(--sys-size-1) / 2)
     );
   }
 }
@@ -382,9 +403,12 @@ devtools-icon.position-try-swatch-icon {
 
   devtools-icon.shadow-swatch-icon {
     color: var(--icon-css);
-    transform: scale(0.7);
+    width: var(--sys-size-7);
+    height: var(--sys-size-7);
     position: relative;
-    margin: -5px -2px -5px -4px;
+    /* Align the --sys-size-7 icon on the text baseline without inflating row height. */
+    margin-block: calc(-1 * var(--sys-size-2));
+    margin-inline: calc(-1 * var(--sys-size-1)) var(--sys-size-1);
     user-select: none;
     vertical-align: baseline;
     cursor: pointer;

@@ -5,7 +5,7 @@
     "declarationDir": ".",
     "emitDeclarationOnly": true,
     "outDir": ".",
-    "rootDir": "../../../../../../../for_agents/tests/tools/slim",
+    "rootDir": "../../../../../../../for_agents/src/tools/slim",
     "rootDirs": [
       "../../../../../../../",
       "../../../../"
@@ -13,7 +13,7 @@
     "skipLibCheck": true
   },
   "files": [
-    "../../../../../../../for_agents/tests/tools/slim/tools.test.ts",
+    "../../../../../../../for_agents/src/tools/slim/tools.test.ts",
     "../../../../../../../front_end/legacy/legacy-defs.d.ts",
     "../../../../../../../front_end/global_typings/global_defs.d.ts",
     "../../../../../../../node_modules/@types/filesystem/index.d.ts",
@@ -21,10 +21,10 @@
   ],
   "references": [
     {
-      "path": "../../helpers-tsconfig.ref.json"
+      "path": "slim-tsconfig.ref.json"
     },
     {
-      "path": "../../../src/tools/slim/slim-tsconfig.ref.json"
+      "path": "../../../tests/helpers-tsconfig.ref.json"
     }
   ]
 }

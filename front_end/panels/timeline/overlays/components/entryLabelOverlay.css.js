@@ -18,6 +18,7 @@ export default `/*
 
   .label-button-input-wrapper {
     display: flex;
+    align-items: center;
     position: relative;
     overflow: visible;
   }
@@ -26,12 +27,10 @@ export default `/*
   .ai-label-disabled-button-wrapper,
   .ai-label-loading,
   .ai-label-error {
-    /* position the button wrapper on the very right of the label */
+    /* position the button wrapper on the very right of the label; vertically centered by parent flex align-items */
     position: absolute;
     left: 100%;
     display: flex;
-    /* Since the ai-button is a bit bigger than the label, lift it up for it to appear more centered */
-    transform: translateY(-3px);
     flex-flow: row nowrap;
     border: none;
     border-radius: var(--sys-shape-corner-large);
@@ -51,8 +50,8 @@ export default `/*
     }
 
     * {
-      /* When unhovered, shift the contents left you don't see the border of the .ai-label-button  */
-      transform: translateX(-2px);
+      /* When unhovered, negate --sys-size-2 to shift contents left so the .ai-label-button border is clipped */
+      transform: translateX(calc(-1 * var(--sys-size-2)));
     }
   }
 
@@ -61,7 +60,8 @@ export default `/*
     pointer-events: auto;
     position: absolute;
     right: 0;
-    top: -5px;
+    /* Negate --sys-size-4 to lift the circular delete badge onto the top-right corner of the label */
+    top: calc(-1 * var(--sys-size-4));
     border-radius: var(--sys-shape-corner-full);
     padding: 0;
     border: none;
@@ -80,7 +80,6 @@ export default `/*
     width: auto;
     height: var(--sys-size-13);
     padding: var(--sys-size-3) var(--sys-size-5);
-    transform: translateY(-9px); /* -9px is the original -3px minus 6px (coming from the padding adjustment) */
 
     * {
       transform: translateX(0);

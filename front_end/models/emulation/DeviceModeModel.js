@@ -113,6 +113,8 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
     #targetManager;
     #settings;
     #multitargetNetworkManager;
+    #disposables = new DisposableStack();
+    #modelDisposables;
     constructor(targetManager, settings, multitargetNetworkManager) {
         super();
         this.#targetManager = targetManager;
@@ -132,12 +134,12 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         if (!this.#scaleSetting.get()) {
             this.#scaleSetting.set(1);
         }
-        this.#scaleSetting.addChangeListener(this.#scaleSettingChanged, this);
+        this.#disposables.use(this.#scaleSetting.addChangeListener(this.#scaleSettingChanged, this));
         this.#scale = 1;
         this.#autoAdjustScaleSetting = this.#settings.createSetting('emulation.auto-adjust-scale', true);
         this.#deviceScaleMapSetting = this.#settings.createSetting('emulation.device-scale-map', {});
-        this.#scaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this);
-        this.#autoAdjustScaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this);
+        this.#disposables.use(this.#scaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this));
+        this.#disposables.use(this.#autoAdjustScaleSetting.addChangeListener(this.#saveScaleForCurrentDevice, this));
         this.#widthSetting = this.#settings.createSetting('emulation.device-width', 400);
         if (this.#widthSetting.get() < MinDeviceSize) {
             this.#widthSetting.set(MinDeviceSize);
@@ -145,7 +147,7 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         if (this.#widthSetting.get() > MaxDeviceSize) {
             this.#widthSetting.set(MaxDeviceSize);
         }
-        this.#widthSetting.addChangeListener(this.#widthSettingChanged, this);
+        this.#disposables.use(this.#widthSetting.addChangeListener(this.#widthSettingChanged, this));
         this.#heightSetting = this.#settings.createSetting('emulation.device-height', 0);
         if (this.#heightSetting.get() && this.#heightSetting.get() < MinDeviceSize) {
             this.#heightSetting.set(MinDeviceSize);
@@ -153,11 +155,11 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         if (this.#heightSetting.get() > MaxDeviceSize) {
             this.#heightSetting.set(MaxDeviceSize);
         }
-        this.#heightSetting.addChangeListener(this.#heightSettingChanged, this);
+        this.#disposables.use(this.#heightSetting.addChangeListener(this.#heightSettingChanged, this));
         this.#uaSetting = this.#settings.createSetting('emulation.device-ua', "Mobile" /* UA.MOBILE */);
-        this.#uaSetting.addChangeListener(this.#uaSettingChanged, this);
+        this.#disposables.use(this.#uaSetting.addChangeListener(this.#uaSettingChanged, this));
         this.#deviceScaleFactorSetting = this.#settings.createSetting('emulation.device-scale-factor', 0);
-        this.#deviceScaleFactorSetting.addChangeListener(this.#deviceScaleFactorSettingChanged, this);
+        this.#disposables.use(this.#deviceScaleFactorSetting.addChangeListener(this.#deviceScaleFactorSettingChanged, this));
         this.#toolbarControlsEnabledSetting = this.#settings.createSetting('emulation.toolbar-controls-enabled', true, "Session" /* Common.Settings.SettingStorageType.SESSION */);
         this.#type = Type.None;
         this.#device = null;
@@ -168,7 +170,10 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
         this.#emulationModel = null;
         this.#onModelAvailable = null;
         this.#screenOrientationLocked = false;
-        this.#targetManager.observeModels(SDK.EmulationModel.EmulationModel, this);
+        this.#disposables.use(this.#targetManager.observeModels(SDK.EmulationModel.EmulationModel, this));
+        this.#disposables.defer(() => {
+            this.#revokeLastScreenshotBlobUrl();
+        });
     }
     static instance(opts) {
         if (!Root.DevToolsContext.globalInstance().has(_a) || opts?.forceNew) {
@@ -199,13 +204,15 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
     }
     static removeInstance() {
         if (Root.DevToolsContext.globalInstance().has(_a)) {
-            Root.DevToolsContext.globalInstance().get(_a).dispose();
+            Root.DevToolsContext.globalInstance().get(_a)[Symbol.dispose]();
         }
         Root.DevToolsContext.globalInstance().delete(_a);
     }
-    dispose() {
-        this.#targetManager.unobserveModels(SDK.EmulationModel.EmulationModel, this);
-        this.#revokeLastScreenshotBlobUrl();
+    [Symbol.dispose]() {
+        this.#modelDisposables?.dispose();
+        this.#modelDisposables = undefined;
+        this.#emulationModel = null;
+        this.#disposables.dispose();
     }
     static widthValidator(value) {
         let valid = false;
@@ -495,12 +502,15 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
                 this.#onModelAvailable = null;
                 callback();
             }
-            emulationModel.addEventListener("ScreenOrientationLockChanged" /* SDK.EmulationModel.EmulationModelEvents.SCREEN_ORIENTATION_LOCK_CHANGED */, this.#onScreenOrientationLockChanged, this);
+            this.#modelDisposables?.dispose();
+            const modelDisposables = new DisposableStack();
+            modelDisposables.use(emulationModel.addEventListener("ScreenOrientationLockChanged" /* SDK.EmulationModel.EmulationModelEvents.SCREEN_ORIENTATION_LOCK_CHANGED */, this.#onScreenOrientationLockChanged, this));
             const resourceTreeModel = emulationModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
             if (resourceTreeModel) {
-                resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameChange, this);
-                resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameNavigated, this.#onFrameNavigated, this);
+                modelDisposables.use(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameChange, this));
+                modelDisposables.use(resourceTreeModel.addEventListener(SDK.ResourceTreeModel.Events.FrameNavigated, this.#onFrameNavigated, this));
             }
+            this.#modelDisposables = modelDisposables;
         }
         else {
             void emulationModel.emulateTouch(this.#touchEnabled, this.#touchMobile);
@@ -508,12 +518,8 @@ export class DeviceModeModel extends Common.ObjectWrapper.ObjectWrapper {
     }
     modelRemoved(emulationModel) {
         if (this.#emulationModel === emulationModel) {
-            emulationModel.removeEventListener("ScreenOrientationLockChanged" /* SDK.EmulationModel.EmulationModelEvents.SCREEN_ORIENTATION_LOCK_CHANGED */, this.#onScreenOrientationLockChanged, this);
-            const resourceTreeModel = emulationModel.target().model(SDK.ResourceTreeModel.ResourceTreeModel);
-            if (resourceTreeModel) {
-                resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.FrameResized, this.#onFrameChange, this);
-                resourceTreeModel.removeEventListener(SDK.ResourceTreeModel.Events.FrameNavigated, this.#onFrameNavigated, this);
-            }
+            this.#modelDisposables?.dispose();
+            this.#modelDisposables = undefined;
             this.#emulationModel = null;
             this.#screenOrientationLocked = false;
             this.#revokeLastScreenshotBlobUrl();

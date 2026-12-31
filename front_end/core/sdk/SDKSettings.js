@@ -20,6 +20,12 @@ export const preserveConsoleLogSettingDescriptor = {
     defaultValue: false,
     storageType: "Synced" /* Common.Settings.SettingStorageType.SYNCED */,
 };
+export const consoleShowsFetchAndXhr4xxErrorsSettingDescriptor = {
+    name: 'console-shows-fetch-xhr-4xx-errors',
+    type: "boolean" /* Common.Settings.SettingType.BOOLEAN */,
+    defaultValue: false,
+    storageType: "Synced" /* Common.Settings.SettingStorageType.SYNCED */,
+};
 export const pauseOnExceptionEnabledSettingDescriptor = {
     name: 'pause-on-exception-enabled',
     type: "boolean" /* Common.Settings.SettingType.BOOLEAN */,

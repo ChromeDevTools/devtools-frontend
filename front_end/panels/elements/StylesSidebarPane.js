@@ -59,7 +59,7 @@ import { ElementsSidebarPane } from './ElementsSidebarPane.js';
 import { ImagePreviewPopover } from './ImagePreviewPopover.js';
 import * as LayersWidget from './LayersWidget.js';
 import { StyleEditorWidget } from './StyleEditorWidget.js';
-import { AtRuleSection, BlankStylePropertiesSection, FunctionRuleSection, HighlightPseudoStylePropertiesSection, KeyframePropertiesSection, PositionTryRuleSection, RegisteredPropertiesSection, StylePropertiesSection, } from './StylePropertiesSection.js';
+import { AtRuleSection, BlankStylePropertiesSection, FunctionRuleSection, HighlightPseudoStylePropertiesSection, KeyframePropertiesSection, matchesLayerFilter, PositionTryRuleSection, RegisteredPropertiesSection, StylePropertiesSection, } from './StylePropertiesSection.js';
 import { StylePropertyHighlighter } from './StylePropertyHighlighter.js';
 import * as StylesAiCodeCompletionProvider from './StylesAiCodeCompletionProvider.js';
 import stylesSidebarPaneStyles from './stylesSidebarPane.css.js';
@@ -232,7 +232,8 @@ function renderSectionBlockTitleContent(block, onRevealLayer) {
         return html `
       <div>${title.text}</div>
       ${title.canRevealLayer ? html `
-        <button class="link" title=${i18nString(UIStrings.clickToRevealLayer)}
+        <button class=${classMap({ link: true, 'filter-match': block.layerFilterMatch })}
+            title=${i18nString(UIStrings.clickToRevealLayer)}
             jslog=${VisualLogging.action('css-layers').track({ click: true })}
             @click=${() => onRevealLayer(title.layerName ?? '')}>
           ${title.layerName}
@@ -512,6 +513,8 @@ export class StylesSidebarPane extends StylesSidebarPaneBase {
             expandable: block.expandable,
             expanded: block.expanded,
             hidden: block.isHidden(),
+            layerFilterMatch: Boolean(!block.isHidden() && this.#filterRegex && block.title?.canRevealLayer && block.title.layerName &&
+                matchesLayerFilter(block.title.layerName, this.#filterRegex)),
             sections: block.sections.map(section => ({
                 key: section,
                 mount: renderElement => {
@@ -1961,7 +1964,7 @@ export class SectionBlock {
                 '\xa0implicit\xa0outer\xa0layer';
             return new SectionBlock({ text: i18nString(UIStrings.layer), jslogContext: 'layer', layerName: name, canRevealLayer: false }, false, false, `layer:${parentBlockId}:${name}`);
         }
-        const name = layers.map(layer => SDK.CSSModel.CSSModel.readableLayerName(layer.text)).join('.');
+        const name = SDK.CSSModel.CSSModel.formatLayerName(layers);
         return new SectionBlock({ text: i18nString(UIStrings.layer), jslogContext: 'layer', layerName: name, canRevealLayer: true }, false, false, `layer:${parentBlockId}:${name}`);
     }
     updateFilter() {

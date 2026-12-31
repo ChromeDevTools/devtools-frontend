@@ -53,7 +53,7 @@ export declare class FileSystem implements Workspace.Workspace.Project {
  * connected yet. The placeholder project automatically disappears as soon as
  * the automatic file system is connected successfully.
  */
-export declare class AutomaticFileSystemWorkspaceBinding {
+export declare class AutomaticFileSystemWorkspaceBinding implements Disposable {
     #private;
     /**
      * @internal
@@ -74,5 +74,6 @@ export declare class AutomaticFileSystemWorkspaceBinding {
      * Clears the `AutomaticFileSystemWorkspaceBinding` singleton (if any);
      */
     static removeInstance(): void;
+    [Symbol.dispose](): void;
 }
 export {};

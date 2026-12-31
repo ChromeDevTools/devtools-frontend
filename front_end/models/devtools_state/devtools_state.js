@@ -55,21 +55,15 @@ var Events = /* @__PURE__ */ ((Events2) => {
 var NO_CPU_THROTTLING_RATE = 1;
 var CPUThrottlingStateProvider = class extends Common.ObjectWrapper.ObjectWrapper {
   #cpuThrottlingManager;
-  #eventListeners;
+  #disposables = new DisposableStack();
   constructor(cpuThrottlingManager) {
     super();
     this.#cpuThrottlingManager = cpuThrottlingManager;
-    this.#eventListeners = [
-      this.#cpuThrottlingManager.addEventListener(
-        SDK.CPUThrottlingManager.Events.RATE_CHANGED,
-        () => {
-          this.dispatchEventToListeners(
-            "StateChanged" /* STATE_CHANGED */,
-            this.#toState()
-          );
-        }
-      )
-    ];
+    this.#disposables.use(
+      this.#cpuThrottlingManager.addEventListener(SDK.CPUThrottlingManager.Events.RATE_CHANGED, () => {
+        this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, this.#toState());
+      })
+    );
   }
   allStates() {
     return [this.#toState()];
@@ -92,8 +86,8 @@ var CPUThrottlingStateProvider = class extends Common.ObjectWrapper.ObjectWrappe
       isDefault: rate === NO_CPU_THROTTLING_RATE
     };
   }
-  dispose() {
-    Common.EventTarget.removeEventListeners(this.#eventListeners);
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
 };
 
@@ -110,45 +104,42 @@ var LocalOverridesStateProvider = class extends Common2.ObjectWrapper.ObjectWrap
   #networkPersistenceManager;
   #targetManager;
   #overridesEnabledSetting;
-  #eventListeners;
+  #disposables = new DisposableStack();
   constructor(networkPersistenceManager, workspace, targetManager, settings) {
     super();
     this.#networkPersistenceManager = networkPersistenceManager;
     this.#targetManager = targetManager;
     this.#overridesEnabledSetting = settings.resolve(Persistence.NetworkPersistenceManager.persistenceNetworkOverridesEnabledSettingDescriptor);
-    this.#targetManager.observeTargets(this);
-    this.#eventListeners = [
-      this.#networkPersistenceManager.addEventListener(
-        Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED,
-        this.#dispatchChanged,
-        this
-      ),
-      this.#networkPersistenceManager.addEventListener(
-        Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED,
-        this.#dispatchChanged,
-        this
-      ),
-      this.#targetManager.addEventListener(
-        SDK2.TargetManager.Events.INSPECTED_URL_CHANGED,
-        (event) => {
-          if (event.data === this.#targetManager.primaryPageTarget()) {
-            this.#dispatchChanged();
-          }
+    this.#disposables.use(this.#targetManager.observeTargets(this));
+    this.#disposables.use(this.#networkPersistenceManager.addEventListener(
+      Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED,
+      this.#dispatchChanged,
+      this
+    ));
+    this.#disposables.use(this.#networkPersistenceManager.addEventListener(
+      Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED,
+      this.#dispatchChanged,
+      this
+    ));
+    this.#disposables.use(
+      this.#targetManager.addEventListener(SDK2.TargetManager.Events.INSPECTED_URL_CHANGED, (event) => {
+        if (event.data === this.#targetManager.primaryPageTarget()) {
+          this.#dispatchChanged();
         }
-      ),
-      workspace.addEventListener(
-        Workspace.Workspace.Events.UISourceCodeAdded,
-        (event) => this.#onProjectFileChanged(event.data)
-      ),
-      workspace.addEventListener(
-        Workspace.Workspace.Events.UISourceCodeRemoved,
-        (event) => this.#onProjectFileChanged(event.data)
-      ),
-      workspace.addEventListener(
-        Workspace.Workspace.Events.UISourceCodeRenamed,
-        (event) => this.#onProjectFileChanged(event.data.uiSourceCode)
-      )
-    ];
+      })
+    );
+    this.#disposables.use(workspace.addEventListener(
+      Workspace.Workspace.Events.UISourceCodeAdded,
+      (event) => this.#onProjectFileChanged(event.data)
+    ));
+    this.#disposables.use(workspace.addEventListener(
+      Workspace.Workspace.Events.UISourceCodeRemoved,
+      (event) => this.#onProjectFileChanged(event.data)
+    ));
+    this.#disposables.use(workspace.addEventListener(
+      Workspace.Workspace.Events.UISourceCodeRenamed,
+      (event) => this.#onProjectFileChanged(event.data.uiSourceCode)
+    ));
   }
   targetAdded(target) {
     if (target === this.#targetManager.primaryPageTarget()) {
@@ -214,9 +205,8 @@ var LocalOverridesStateProvider = class extends Common2.ObjectWrapper.ObjectWrap
     }
     return { ...result, isDefault: result.value.length === 0 };
   }
-  dispose() {
-    this.#targetManager.unobserveTargets(this);
-    Common2.EventTarget.removeEventListeners(this.#eventListeners);
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
 };
 
@@ -276,21 +266,21 @@ var NETWORK_STATES = /* @__PURE__ */ new Map([
 ]);
 var NetworkStateProvider = class extends Common3.ObjectWrapper.ObjectWrapper {
   #networkManager;
-  #eventListeners;
+  #disposables = new DisposableStack();
   constructor(networkManager) {
     super();
     this.#networkManager = networkManager;
-    this.#eventListeners = [...NETWORK_STATES.values()].map((entry) => {
+    for (const entry of NETWORK_STATES.values()) {
       let lastState = entry.state(this.#networkManager);
-      return this.#networkManager.addEventListener(entry.event, () => {
+      this.#disposables.use(this.#networkManager.addEventListener(entry.event, () => {
         const state = entry.state(this.#networkManager);
         if (state.value === lastState.value && state.isDefault === lastState.isDefault) {
           return;
         }
         lastState = state;
         this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, state);
-      });
-    });
+      }));
+    }
   }
   allStates() {
     return [...NETWORK_STATES.values()].map((entry) => entry.state(this.#networkManager));
@@ -301,8 +291,8 @@ var NetworkStateProvider = class extends Common3.ObjectWrapper.ObjectWrapper {
   reset(kind) {
     NETWORK_STATES.get(kind)?.reset(this.#networkManager);
   }
-  dispose() {
-    Common3.EventTarget.removeEventListeners(this.#eventListeners);
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
 };
 
@@ -327,23 +317,21 @@ var SETTING_NAME_TO_KIND = new Map(
 );
 var SettingsStateProvider = class extends Common4.ObjectWrapper.ObjectWrapper {
   #settings;
-  #eventListeners;
+  #disposables = new DisposableStack();
   constructor(settings) {
     super();
     this.#settings = settings;
-    this.#eventListeners = [
-      this.#settings.addChangeListener((event) => {
-        const kind = SETTING_NAME_TO_KIND.get(event.data.name);
-        if (!kind) {
-          return;
-        }
-        const descriptor = TRACKED_SETTINGS.get(kind);
-        if (!descriptor) {
-          return;
-        }
-        this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, this.#toState(kind, descriptor));
-      })
-    ];
+    this.#disposables.use(this.#settings.addChangeListener((event) => {
+      const kind = SETTING_NAME_TO_KIND.get(event.data.name);
+      if (!kind) {
+        return;
+      }
+      const descriptor = TRACKED_SETTINGS.get(kind);
+      if (!descriptor) {
+        return;
+      }
+      this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, this.#toState(kind, descriptor));
+    }));
   }
   allStates() {
     return [...TRACKED_SETTINGS].map(([kind, descriptor]) => this.#toState(kind, descriptor));
@@ -373,8 +361,8 @@ var SettingsStateProvider = class extends Common4.ObjectWrapper.ObjectWrapper {
       isDefault: value === setting.defaultValue
     };
   }
-  dispose() {
-    Common4.EventTarget.removeEventListeners(this.#eventListeners);
+  [Symbol.dispose]() {
+    this.#disposables.dispose();
   }
 };
 
@@ -386,16 +374,17 @@ __export(StateManager_exports, {
 import * as Common5 from "../../core/common/common.js";
 var StateManager = class extends Common5.ObjectWrapper.ObjectWrapper {
   #providers;
-  #eventListeners;
+  #disposables = new DisposableStack();
   constructor(providers) {
     super();
     this.#providers = providers;
-    this.#eventListeners = providers.map(
-      (provider) => provider.addEventListener(
+    for (const provider of providers) {
+      this.#disposables.use(provider);
+      this.#disposables.use(provider.addEventListener(
         "StateChanged" /* STATE_CHANGED */,
         (event) => this.dispatchEventToListeners("StateChanged" /* STATE_CHANGED */, event.data)
-      )
-    );
+      ));
+    }
   }
   state(kind) {
     return this.allStates().find((state) => state.kind === kind) ?? null;
@@ -417,10 +406,7 @@ var StateManager = class extends Common5.ObjectWrapper.ObjectWrapper {
     }
   }
   [Symbol.dispose]() {
-    Common5.EventTarget.removeEventListeners(this.#eventListeners);
-    for (const provider of this.#providers) {
-      provider.dispose();
-    }
+    this.#disposables.dispose();
   }
 };
 export {

@@ -1164,29 +1164,29 @@ var Memory;
 })(Memory || (Memory = {}));
 var Network;
 ((Network6) => {
-  let ResourceType;
-  ((ResourceType2) => {
-    ResourceType2["Document"] = "Document";
-    ResourceType2["Stylesheet"] = "Stylesheet";
-    ResourceType2["Image"] = "Image";
-    ResourceType2["Media"] = "Media";
-    ResourceType2["Font"] = "Font";
-    ResourceType2["Script"] = "Script";
-    ResourceType2["TextTrack"] = "TextTrack";
-    ResourceType2["XHR"] = "XHR";
-    ResourceType2["Fetch"] = "Fetch";
-    ResourceType2["Prefetch"] = "Prefetch";
-    ResourceType2["EventSource"] = "EventSource";
-    ResourceType2["WebSocket"] = "WebSocket";
-    ResourceType2["Manifest"] = "Manifest";
-    ResourceType2["SignedExchange"] = "SignedExchange";
-    ResourceType2["Ping"] = "Ping";
-    ResourceType2["CSPViolationReport"] = "CSPViolationReport";
-    ResourceType2["Preflight"] = "Preflight";
-    ResourceType2["FedCM"] = "FedCM";
-    ResourceType2["EmailVerification"] = "EmailVerification";
-    ResourceType2["Other"] = "Other";
-  })(ResourceType = Network6.ResourceType || (Network6.ResourceType = {}));
+  let ResourceType2;
+  ((ResourceType3) => {
+    ResourceType3["Document"] = "Document";
+    ResourceType3["Stylesheet"] = "Stylesheet";
+    ResourceType3["Image"] = "Image";
+    ResourceType3["Media"] = "Media";
+    ResourceType3["Font"] = "Font";
+    ResourceType3["Script"] = "Script";
+    ResourceType3["TextTrack"] = "TextTrack";
+    ResourceType3["XHR"] = "XHR";
+    ResourceType3["Fetch"] = "Fetch";
+    ResourceType3["Prefetch"] = "Prefetch";
+    ResourceType3["EventSource"] = "EventSource";
+    ResourceType3["WebSocket"] = "WebSocket";
+    ResourceType3["Manifest"] = "Manifest";
+    ResourceType3["SignedExchange"] = "SignedExchange";
+    ResourceType3["Ping"] = "Ping";
+    ResourceType3["CSPViolationReport"] = "CSPViolationReport";
+    ResourceType3["Preflight"] = "Preflight";
+    ResourceType3["FedCM"] = "FedCM";
+    ResourceType3["EmailVerification"] = "EmailVerification";
+    ResourceType3["Other"] = "Other";
+  })(ResourceType2 = Network6.ResourceType || (Network6.ResourceType = {}));
   let ErrorReason;
   ((ErrorReason2) => {
     ErrorReason2["Failed"] = "Failed";
@@ -4826,6 +4826,7 @@ __export(ImageDelivery_exports, {
   i18nString: () => i18nString9,
   isImageDeliveryInsight: () => isImageDeliveryInsight
 });
+import * as Common from "../../../core/common/common.js";
 import * as i18n17 from "../../../core/i18n/i18n.js";
 import * as Helpers9 from "../helpers/helpers.js";
 var UIStrings9 = {
@@ -4942,6 +4943,14 @@ function getPixelCounts(data, paintImage) {
     displayedPixels: width * height
   };
 }
+function getMimeType(request) {
+  const { mimeType, url } = request.args.data;
+  if (mimeType.startsWith("image/")) {
+    return mimeType;
+  }
+  const inferredMimeType = Common.ResourceType.ResourceType.mimeFromURL(url);
+  return inferredMimeType?.startsWith("image/") ? inferredMimeType : mimeType;
+}
 function generateInsight9(data, context) {
   const isWithinContext = (event) => Helpers9.Timing.eventIsInBounds(event, context.bounds);
   const contextRequests = data.NetworkRequests.byTime.filter(isWithinContext);
@@ -4970,7 +4979,8 @@ function generateInsight9(data, context) {
     const imageBytes = Math.min(request.args.data.decodedBodyLength, request.args.data.encodedDataLength);
     const bytesPerPixel = imageBytes / imageFilePixels;
     let optimizations = [];
-    if (request.args.data.mimeType === "image/gif") {
+    const mimeType = getMimeType(request);
+    if (mimeType === "image/gif") {
       if (imageBytes > GIF_SIZE_THRESHOLD) {
         const percentSavings = estimateGIFPercentSavings(request);
         const byteSavings = Math.round(imageBytes * percentSavings);
@@ -4979,7 +4989,7 @@ function generateInsight9(data, context) {
     } else if (bytesPerPixel > TARGET_BYTES_PER_PIXEL_AVIF) {
       const idealAvifImageSize = Math.round(TARGET_BYTES_PER_PIXEL_AVIF * imageFilePixels);
       const byteSavings = imageBytes - idealAvifImageSize;
-      if (request.args.data.mimeType !== "image/webp" && request.args.data.mimeType !== "image/avif") {
+      if (mimeType !== "image/webp" && mimeType !== "image/avif") {
         optimizations.push({ type: "MODERN_FORMAT_OR_COMPRESSION" /* MODERN_FORMAT_OR_COMPRESSION */, byteSavings });
       } else {
         optimizations.push({ type: "ADJUST_COMPRESSION" /* ADJUST_COMPRESSION */, byteSavings });
@@ -5849,7 +5859,7 @@ __export(NetworkDependencyTree_exports, {
   i18nString: () => i18nString15,
   isNetworkDependencyTreeInsight: () => isNetworkDependencyTreeInsight
 });
-import * as Common from "../../../core/common/common.js";
+import * as Common2 from "../../../core/common/common.js";
 import * as i18n29 from "../../../core/i18n/i18n.js";
 import * as Platform5 from "../../../core/platform/platform.js";
 import * as Extras3 from "../extras/extras.js";
@@ -6084,7 +6094,7 @@ function generateNetworkDependencyTree(context) {
   };
 }
 function getSecurityOrigin(url) {
-  const parsedURL = new Common.ParsedURL.ParsedURL(url);
+  const parsedURL = new Common2.ParsedURL.ParsedURL(url);
   return parsedURL.securityOrigin();
 }
 function handleLinkResponseHeaderPart(trimmedPart) {
@@ -6273,7 +6283,7 @@ function generatePreconnectCandidates(data, context, contextRequests) {
     if (!firstRequestOfOrigin.args.data.timing) {
       return;
     }
-    const firstRequestOfOriginParsedURL = new Common.ParsedURL.ParsedURL(firstRequestOfOrigin.args.data.url);
+    const firstRequestOfOriginParsedURL = new Common2.ParsedURL.ParsedURL(firstRequestOfOrigin.args.data.url);
     const origin = firstRequestOfOriginParsedURL.securityOrigin();
     const additionalRtt = additionalRttByOrigin.get(origin) ?? 0;
     let connectionTime = Types11.Timing.Milli(rtt + additionalRtt);

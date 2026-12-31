@@ -346,14 +346,29 @@ export const OVERRIDES_NAVIGATOR_DEFAULT_VIEW = (input, output, target) => {
 let overridesNavigatorViewInstance;
 export class OverridesNavigatorView extends SourcesNavigatorView {
     #view;
+    #lastProject = null;
+    #lastActive = false;
     constructor(element, view = OVERRIDES_NAVIGATOR_DEFAULT_VIEW) {
         super(element);
         this.#view = view;
-        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance().addEventListener("ProjectChanged" /* Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED */, this.#updateProjectAndUI, this);
-        Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance().addEventListener("LocalOverridesProjectUpdated" /* Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED */, this.#updateProjectAndUI, this);
+    }
+    wasShown() {
+        super.wasShown();
+        const networkPersistenceManager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
+        this.registerMountDisposable(networkPersistenceManager.addEventListener("ProjectChanged" /* Persistence.NetworkPersistenceManager.Events.PROJECT_CHANGED */, this.#updateProjectAndUI, this));
+        this.registerMountDisposable(networkPersistenceManager.addEventListener("LocalOverridesProjectUpdated" /* Persistence.NetworkPersistenceManager.Events.LOCAL_OVERRIDES_PROJECT_UPDATED */, this.#updateProjectAndUI, this));
         const workspace = Workspace.Workspace.WorkspaceImpl.instance();
-        workspace.addEventListener(Workspace.Workspace.Events.ProjectAdded, this.#onProjectAddOrRemoved, this);
-        workspace.addEventListener(Workspace.Workspace.Events.ProjectRemoved, this.#onProjectAddOrRemoved, this);
+        this.registerMountDisposable(workspace.addEventListener(Workspace.Workspace.Events.ProjectAdded, this.#onProjectAddOrRemoved, this));
+        this.registerMountDisposable(workspace.addEventListener(Workspace.Workspace.Events.ProjectRemoved, this.#onProjectAddOrRemoved, this));
+        const currentProject = networkPersistenceManager.project();
+        const currentActive = networkPersistenceManager.active();
+        if (this.navigatorView && (currentProject !== this.#lastProject || currentActive !== this.#lastActive)) {
+            this.#updateProjectAndUI();
+        }
+        else {
+            this.#lastProject = currentProject;
+            this.#lastActive = currentActive;
+        }
     }
     static instance(opts = { forceNew: null }) {
         const { forceNew } = opts;
@@ -392,10 +407,13 @@ export class OverridesNavigatorView extends SourcesNavigatorView {
         this.requestUpdate();
     }
     #updateProjectAndUI() {
+        const networkPersistenceManager = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance();
+        const project = networkPersistenceManager.project();
+        this.#lastProject = project;
+        this.#lastActive = networkPersistenceManager.active();
         const navigatorView = this.navigatorView;
         if (navigatorView) {
             navigatorView.reset();
-            const project = Persistence.NetworkPersistenceManager.NetworkPersistenceManager.instance().project();
             if (project) {
                 navigatorView.tryAddProject(project);
             }

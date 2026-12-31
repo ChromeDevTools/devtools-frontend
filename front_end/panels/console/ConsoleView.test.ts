@@ -4220,4 +4220,57 @@ describe('ConsoleView', () => {
       }
     });
   });
+
+  describe('revoked promise rejections in workers', () => {
+    it('updates the message level, hides it under default filter, and shows it under verbose filter', async () => {
+      const frameTarget = universe.createTarget({type: SDK.Target.Type.FRAME});
+      universe.targetManager.setScopeTarget(frameTarget);
+
+      const workerUrl = 'http://127.0.0.1:8000/devtools/console/resources/worker-with-defer-handled-promise.js';
+      const workerTarget = universe.createTarget({
+        name: workerUrl,
+        parentTarget: frameTarget,
+        type: SDK.Target.Type.Worker,
+      });
+      const workerConsoleModel = workerTarget.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(workerConsoleModel);
+      const workerRuntimeModel = workerTarget.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(workerRuntimeModel);
+
+      const levelFilterSetting = Console.ConsoleView.ConsoleViewFilter.levelFilterSetting();
+      levelFilterSetting.set(Console.ConsoleFilter.ConsoleFilter.defaultLevelsFilterValue());
+      renderElementIntoDOM(consoleView, {width: 800, height: 600});
+
+      const message = new SDK.ConsoleModel.ConsoleMessage(workerRuntimeModel, Protocol.Log.LogEntrySource.Javascript,
+                                                          Protocol.Log.LogEntryLevel.Error,
+                                                          'Uncaught (in promise) Error: Handled error', {
+                                                            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+                                                            url: urlString`${workerUrl}`,
+                                                          });
+      workerConsoleModel.addMessage(message);
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const errorWrappers = consoleView.contentElement.querySelectorAll('.console-message-wrapper');
+      assert.lengthOf(errorWrappers, 1);
+      assert.isTrue(errorWrappers[0].classList.contains('console-error-level'));
+      assert.isFalse(errorWrappers[0].classList.contains('console-verbose-level'));
+
+      message.level = Protocol.Log.LogEntryLevel.Verbose;
+      workerConsoleModel.dispatchEventToListeners(SDK.ConsoleModel.Events.MessageUpdated, message);
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      assert.lengthOf(consoleView.contentElement.querySelectorAll('.console-message-wrapper'), 0);
+
+      levelFilterSetting.set(Console.ConsoleFilter.ConsoleFilter.allLevelsFilterValue());
+      await consoleView.getScheduledRefreshPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+
+      const verboseWrappers = consoleView.contentElement.querySelectorAll('.console-message-wrapper');
+      assert.lengthOf(verboseWrappers, 1);
+      assert.isTrue(verboseWrappers[0].classList.contains('console-verbose-level'));
+      assert.isFalse(verboseWrappers[0].classList.contains('console-error-level'));
+    });
+  });
 });

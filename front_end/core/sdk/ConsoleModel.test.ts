@@ -293,6 +293,75 @@ describe('ConsoleMessage', () => {
     assert.strictEqual(consoleModel.errors(), 0);
   });
 
+  it('revokes lazily handled promise rejections in worker targets', () => {
+    const connection = new MockCDPConnection();
+    const frameTarget = universe.createTarget({connection, type: SDK.Target.Type.FRAME});
+    const workerUrl = 'http://127.0.0.1:8000/devtools/console/resources/worker-with-defer-handled-promise.js';
+    const workerTarget = universe.createTarget({
+      id: '3A4F6C298ABFF9FB8C9FF321484AF8C9' as Protocol.Target.TargetID,
+      name: workerUrl,
+      parentTarget: frameTarget,
+      type: SDK.Target.Type.Worker,
+    });
+    const workerConsoleModel = workerTarget.model(SDK.ConsoleModel.ConsoleModel);
+    assert.exists(workerConsoleModel);
+
+    const addedMessages: SDK.ConsoleModel.ConsoleMessage[] = [];
+    const updatedMessages: SDK.ConsoleModel.ConsoleMessage[] = [];
+    workerConsoleModel.addEventListener(SDK.ConsoleModel.Events.MessageAdded, event => {
+      addedMessages.push(event.data);
+    });
+    workerConsoleModel.addEventListener(SDK.ConsoleModel.Events.MessageUpdated, event => {
+      updatedMessages.push(event.data);
+    });
+
+    connection.dispatchEvent('Runtime.exceptionThrown', {
+      timestamp: 1798623848597.788,
+      exceptionDetails: {
+        exceptionId: 1,
+        text: 'Uncaught (in promise)',
+        lineNumber: 0,
+        columnNumber: 23,
+        scriptId: '4' as Protocol.Runtime.ScriptId,
+        url: workerUrl,
+        stackTrace: {
+          callFrames: [{
+            functionName: '',
+            scriptId: '4' as Protocol.Runtime.ScriptId,
+            url: workerUrl,
+            lineNumber: 0,
+            columnNumber: 23,
+          }],
+        },
+        exception: {
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          subtype: Protocol.Runtime.RemoteObjectSubtype.Error,
+          className: 'Error',
+          description: `Error: Handled error\n    at ${workerUrl}:1:24`,
+          objectId: '158977900577154445.1.1' as Protocol.Runtime.RemoteObjectId,
+        },
+        executionContextId: 1 as Protocol.Runtime.ExecutionContextId,
+      },
+    },
+                             workerTarget.sessionId);
+
+    assert.lengthOf(addedMessages, 1);
+    assert.strictEqual(addedMessages[0].level, Protocol.Log.LogEntryLevel.Error);
+    assert.strictEqual(addedMessages[0].type, Protocol.Runtime.ConsoleAPICalledEventType.Log);
+    assert.strictEqual(SDK.ConsoleModel.ConsoleModel.allErrors(universe.targetManager), 1);
+
+    connection.dispatchEvent('Runtime.exceptionRevoked', {
+      reason: 'Handler added to rejected promise',
+      exceptionId: 1,
+    },
+                             workerTarget.sessionId);
+
+    assert.lengthOf(updatedMessages, 1);
+    assert.strictEqual(updatedMessages[0], addedMessages[0]);
+    assert.strictEqual(updatedMessages[0].level, Protocol.Log.LogEntryLevel.Verbose);
+    assert.strictEqual(SDK.ConsoleModel.ConsoleModel.allErrors(universe.targetManager), 0);
+  });
+
   it('creates an error message from exceptionDetails and tracks its originating command', () => {
     const target = universe.createTarget();
     const consoleModel = target.model(SDK.ConsoleModel.ConsoleModel);

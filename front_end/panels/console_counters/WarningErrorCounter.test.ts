@@ -161,4 +161,52 @@ describe('WarningErrorCounterWidget', () => {
       ConsoleCounters.WarningErrorCounter.WarningErrorCounterWidget.instanceForTest = null;
     }
   });
+
+  it('clears the error counter when a worker promise rejection is revoked', async () => {
+    void env.universe.issuesManager;
+    const clock = sinon.useFakeTimers();
+    let isVisible = false;
+    const updatedCounts: Array<{errors: number, warnings: number, issues: number}> = [];
+    const viewSpy = sinon.spy((input: {errors: number, warnings: number, issues: number}) => {
+      updatedCounts.push({errors: input.errors, warnings: input.warnings, issues: input.issues});
+    });
+
+    let widget: ConsoleCounters.WarningErrorCounter.WarningErrorCounterWidget|undefined;
+    try {
+      const frameTarget = createTarget({type: SDK.Target.Type.FRAME});
+      const workerTarget = createTarget({parentTarget: frameTarget, type: SDK.Target.Type.Worker});
+      const workerConsoleModel = workerTarget.model(SDK.ConsoleModel.ConsoleModel);
+      assert.exists(workerConsoleModel);
+      const errorsStub = sinon.stub(workerConsoleModel, 'errors').returns(0);
+
+      widget =
+          new ConsoleCounters.WarningErrorCounter.WarningErrorCounterWidget(document.createElement('div'), visible => {
+            isVisible = visible;
+          }, viewSpy);
+      renderElementIntoDOM(widget);
+      await clock.tickAsync(150);
+
+      assert.isFalse(isVisible);
+      assert.strictEqual(updatedCounts.at(-1)?.errors, 0);
+
+      const message = new SDK.ConsoleModel.ConsoleMessage(null, Protocol.Log.LogEntrySource.Javascript,
+                                                          Protocol.Log.LogEntryLevel.Error, 'Uncaught (in promise)');
+      errorsStub.returns(1);
+      workerConsoleModel.dispatchEventToListeners(SDK.ConsoleModel.Events.MessageAdded, message);
+      await clock.tickAsync(150);
+
+      assert.isTrue(isVisible);
+      assert.strictEqual(updatedCounts.at(-1)?.errors, 1);
+
+      errorsStub.returns(0);
+      workerConsoleModel.dispatchEventToListeners(SDK.ConsoleModel.Events.MessageUpdated, message);
+      await clock.tickAsync(150);
+
+      assert.isFalse(isVisible);
+      assert.strictEqual(updatedCounts.at(-1)?.errors, 0);
+    } finally {
+      widget?.detach();
+      ConsoleCounters.WarningErrorCounter.WarningErrorCounterWidget.instanceForTest = null;
+    }
+  });
 });

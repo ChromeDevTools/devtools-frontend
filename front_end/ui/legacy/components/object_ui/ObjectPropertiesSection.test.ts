@@ -3125,3 +3125,416 @@ describe('function formatting', () => {
     sinon.assert.calledOnceWithExactly(valueRef, linkElement);
   });
 });
+
+describe('special properties', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  setupGlobalTestUniverseHooks();
+
+  function setupModels() {
+    const target = createTarget();
+    const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+    const debuggerModel = target.model(SDK.DebuggerModel.DebuggerModel);
+    assert.exists(runtimeModel);
+    assert.exists(debuggerModel);
+    return {runtimeModel, debuggerModel};
+  }
+
+  function createObjectWithProperties(
+      runtimeModel: SDK.RuntimeModel.RuntimeModel,
+      payload: Protocol.Runtime.RemoteObject,
+      options: {
+        ownProperties?: SDK.RemoteObject.RemoteObjectProperty[],
+        accessorProperties?: SDK.RemoteObject.RemoteObjectProperty[],
+        internalProperties?: SDK.RemoteObject.RemoteObjectProperty[],
+      },
+      ): SDK.RemoteObject.RemoteObject {
+    const remoteObject = runtimeModel.createRemoteObject(payload);
+    sinon.stub(remoteObject, 'getOwnProperties').resolves({
+      properties: options.ownProperties ?? [],
+      internalProperties: options.internalProperties ?? [],
+    });
+    sinon.stub(remoteObject, 'getAllProperties').resolves({
+      properties: options.accessorProperties ?? [],
+      internalProperties: [],
+    });
+    return remoteObject;
+  }
+
+  function createAccessorProperty(
+      runtimeModel: SDK.RuntimeModel.RuntimeModel,
+      name: string,
+      getterId: string,
+      ): SDK.RemoteObject.RemoteObjectProperty {
+    const property = new SDK.RemoteObject.RemoteObjectProperty(name, null, false, false, false);
+    property.getter = runtimeModel.createRemoteObject({
+      type: Protocol.Runtime.RemoteObjectType.Function,
+      className: 'Function',
+      description: 'function () { [native code] }',
+      objectId: getterId as Protocol.Runtime.RemoteObjectId,
+    });
+    return property;
+  }
+
+  function createInternalProperty(
+      runtimeModel: SDK.RuntimeModel.RuntimeModel,
+      name: string,
+      payload: Protocol.Runtime.RemoteObject,
+      ): SDK.RemoteObject.RemoteObjectProperty {
+    return new SDK.RemoteObject.RemoteObjectProperty(
+        name,
+        runtimeModel.createRemoteObject(payload),
+        true,
+        false,
+        undefined,
+        undefined,
+        undefined,
+        true,
+    );
+  }
+
+  async function expandSection(
+      remoteObject: SDK.RemoteObject.RemoteObject,
+      title: ReturnType<typeof html>,
+      linkifier?: Components.Linkifier.Linkifier,
+      ): Promise<ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget> {
+    const section = new ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget();
+    section.root = remoteObject;
+    section.title = title;
+    if (linkifier) {
+      section.linkifier = linkifier;
+    }
+    assert.exists(section.objectTree);
+    section.objectTree.expanded = true;
+    renderElementIntoDOM(section);
+    await UI.Widget.Widget.allUpdatesComplete;
+    await raf();
+    return section;
+  }
+
+  function getGetterButtons(section: ObjectUI.ObjectPropertiesSection.ObjectPropertiesSectionWidget): Element[] {
+    return getRootTreeElement(section).children().flatMap(
+        child => Array.from(child.listItemElement.querySelectorAll('.object-value-calculate-value-button')));
+  }
+
+  function createStubLinkifier(
+      debuggerModel: SDK.DebuggerModel.DebuggerModel,
+      scriptId: Protocol.Runtime.ScriptId,
+      lineNumber: number,
+      columnNumber: number,
+      label: string,
+      ): {
+    rawLocation: SDK.DebuggerModel.Location,
+    linkifier: sinon.SinonStubbedInstance<Components.Linkifier.Linkifier>,
+  } {
+    const rawLocation = new SDK.DebuggerModel.Location(debuggerModel, scriptId, lineNumber, columnNumber);
+    sinon.stub(debuggerModel, 'createRawLocationByScriptId')
+        .withArgs(scriptId, lineNumber, columnNumber)
+        .returns(rawLocation);
+    const linkifier = sinon.createStubInstance(Components.Linkifier.Linkifier);
+    const linkElement = document.createElement('button');
+    linkElement.textContent = label;
+    linkifier.linkifyRawLocation.returns(linkElement);
+    return {rawLocation, linkifier};
+  }
+
+  it('renders [[Prototype]] without preview and [[PrimitiveValue]] for Boolean wrappers', async () => {
+    const {runtimeModel} = setupModels();
+    const booleanWrapper = createObjectWithProperties(
+        runtimeModel,
+        {
+          type: Protocol.Runtime.RemoteObjectType.Object,
+          className: 'Boolean',
+          description: 'Boolean',
+          objectId: 'bool-wrapper' as Protocol.Runtime.RemoteObjectId,
+        },
+        {
+          internalProperties: [
+            createInternalProperty(runtimeModel, '[[Prototype]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              className: 'Boolean',
+              description: 'Boolean',
+              objectId: 'bool-proto' as Protocol.Runtime.RemoteObjectId,
+              preview: {
+                type: Protocol.Runtime.ObjectPreviewType.Object,
+                description: 'Boolean',
+                overflow: false,
+                properties: [{name: 'extra', type: Protocol.Runtime.PropertyPreviewType.Boolean, value: 'false'}],
+              },
+            }),
+            createInternalProperty(runtimeModel, '[[PrimitiveValue]]', {
+              type: Protocol.Runtime.RemoteObjectType.Boolean,
+              value: true,
+              description: 'true',
+            }),
+          ],
+        },
+    );
+
+    const section = await expandSection(booleanWrapper, html`<span>Boolean</span>`);
+    const lines = dumpTree(getRootTreeElement(section));
+    assert.deepEqual(lines, [
+      'Boolean',
+      '    [[Prototype]]: Boolean',
+      '    [[PrimitiveValue]]: true',
+    ]);
+  });
+
+  it('renders own, inherited, and internal properties of a regular function', async () => {
+    const {runtimeModel, debuggerModel} = setupModels();
+    const scriptId = '1' as Protocol.Runtime.ScriptId;
+    const {rawLocation, linkifier} = createStubLinkifier(debuggerModel, scriptId, 13, 18, 'script.js:14');
+    const fnDescription = 'function(a,b) { return a + b; }';
+    const fnObject = createObjectWithProperties(
+        runtimeModel,
+        {
+          type: Protocol.Runtime.RemoteObjectType.Function,
+          className: 'Function',
+          description: fnDescription,
+          objectId: 'regular-fn' as Protocol.Runtime.RemoteObjectId,
+        },
+        {
+          ownProperties: [
+            new SDK.RemoteObject.RemoteObjectProperty('length', runtimeModel.createRemoteObjectFromPrimitiveValue(2),
+                                                      false, false, true),
+            new SDK.RemoteObject.RemoteObjectProperty('name', runtimeModel.createRemoteObjectFromPrimitiveValue(''),
+                                                      false, false, true),
+            new SDK.RemoteObject.RemoteObjectProperty('prototype', runtimeModel.createRemoteObject({
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              className: 'Object',
+              description: 'Object',
+              objectId: 'regular-fn-proto' as Protocol.Runtime.RemoteObjectId,
+              preview: {
+                type: Protocol.Runtime.ObjectPreviewType.Object,
+                description: 'Object',
+                overflow: false,
+                properties: [],
+              },
+            }),
+                                                      false, true, true),
+          ],
+          accessorProperties: [
+            new SDK.RemoteObject.RemoteObjectProperty('arguments', runtimeModel.createRemoteObject({
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Null,
+              value: null,
+              description: 'null',
+            }),
+                                                      false, false, false),
+            new SDK.RemoteObject.RemoteObjectProperty('caller', runtimeModel.createRemoteObject({
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Null,
+              value: null,
+              description: 'null',
+            }),
+                                                      false, false, false),
+          ],
+          internalProperties: [
+            createInternalProperty(runtimeModel, '[[FunctionLocation]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: 'internal#location' as Protocol.Runtime.RemoteObjectSubtype,
+              description: 'Object',
+              value: {scriptId, lineNumber: 13, columnNumber: 18},
+            }),
+            createInternalProperty(runtimeModel, '[[Prototype]]', {
+              type: Protocol.Runtime.RemoteObjectType.Function,
+              className: 'Function',
+              description: 'function () { [native code] }',
+              objectId: 'fn-proto' as Protocol.Runtime.RemoteObjectId,
+            }),
+            createInternalProperty(runtimeModel, '[[Scopes]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: 'internal#scopeList' as Protocol.Runtime.RemoteObjectSubtype,
+              className: 'Array',
+              description: 'Scopes[1]',
+              objectId: 'regular-fn-scopes' as Protocol.Runtime.RemoteObjectId,
+            }),
+          ],
+        },
+    );
+    sinon.stub(debuggerModel, 'functionDetailsPromise').withArgs(fnObject).resolves(null);
+
+    const title = await ObjectUI.ObjectPropertiesSection.formatObjectAsFunction(fnObject, false, false);
+    const section = await expandSection(fnObject, html`<span>${title}</span>`, linkifier);
+    const lines = dumpTree(getRootTreeElement(section));
+    assert.deepEqual(lines, [
+      'ƒ anonymous(a,b)',
+      '    length: 2',
+      '    name: ""',
+      '    prototype: {}',
+      '    arguments: null',
+      '    caller: null',
+      '    [[FunctionLocation]]: script.js:14',
+      '    [[Prototype]]: ƒ ()',
+      '    [[Scopes]]: Scopes[1]',
+    ]);
+    sinon.assert.calledOnceWithMatch(linkifier.linkifyRawLocation, sinon.match.same(rawLocation), '', 'value');
+  });
+
+  it('renders bound function getter placeholders and internal properties', async () => {
+    const {runtimeModel, debuggerModel} = setupModels();
+    const fnObject = createObjectWithProperties(
+        runtimeModel,
+        {
+          type: Protocol.Runtime.RemoteObjectType.Function,
+          className: 'Function',
+          description: 'function () { [native code] }',
+          objectId: 'bound-fn' as Protocol.Runtime.RemoteObjectId,
+        },
+        {
+          ownProperties: [
+            new SDK.RemoteObject.RemoteObjectProperty('length', runtimeModel.createRemoteObjectFromPrimitiveValue(1),
+                                                      false, false, true),
+            new SDK.RemoteObject.RemoteObjectProperty(
+                'name', runtimeModel.createRemoteObjectFromPrimitiveValue('bound '), false, false, true),
+          ],
+          accessorProperties: [
+            createAccessorProperty(runtimeModel, 'arguments', 'bound-arguments-getter'),
+            createAccessorProperty(runtimeModel, 'caller', 'bound-caller-getter'),
+          ],
+          internalProperties: [
+            createInternalProperty(runtimeModel, '[[Prototype]]', {
+              type: Protocol.Runtime.RemoteObjectType.Function,
+              className: 'Function',
+              description: 'function () { [native code] }',
+              objectId: 'bound-fn-proto' as Protocol.Runtime.RemoteObjectId,
+            }),
+            createInternalProperty(runtimeModel, '[[TargetFunction]]', {
+              type: Protocol.Runtime.RemoteObjectType.Function,
+              className: 'Function',
+              description: 'function(a,b) { return a + b; }',
+              objectId: 'bound-target-fn' as Protocol.Runtime.RemoteObjectId,
+            }),
+            createInternalProperty(runtimeModel, '[[BoundThis]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              className: 'Object',
+              description: 'Object',
+              objectId: 'bound-this' as Protocol.Runtime.RemoteObjectId,
+            }),
+            createInternalProperty(runtimeModel, '[[BoundArgs]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: Protocol.Runtime.RemoteObjectSubtype.Array,
+              className: 'Array',
+              description: 'Array(1)',
+              objectId: 'bound-args' as Protocol.Runtime.RemoteObjectId,
+            }),
+          ],
+        },
+    );
+    sinon.stub(debuggerModel, 'functionDetailsPromise').withArgs(fnObject).resolves({
+      functionName: 'bound ',
+      location: null,
+    });
+
+    const title = await ObjectUI.ObjectPropertiesSection.formatObjectAsFunction(fnObject, false, false);
+    const section = await expandSection(fnObject, html`<span>${title}</span>`);
+    const lines = dumpTree(getRootTreeElement(section));
+    assert.deepEqual(lines, [
+      'ƒ bound ()',
+      '    length: 1',
+      '    name: "bound "',
+      '    arguments: (...)',
+      '    caller: (...)',
+      '    [[Prototype]]: ƒ ()',
+      '    [[TargetFunction]]: ƒ (a,b)',
+      '    [[BoundThis]]: Object',
+      '    [[BoundArgs]]: Array(1)',
+    ]);
+    const getterButtons = getGetterButtons(section);
+    assert.lengthOf(getterButtons, 2);
+    for (const button of getterButtons) {
+      assert.strictEqual(button.textContent, '(...)');
+      assert.strictEqual(button.getAttribute('title'), 'Invoke property getter');
+    }
+  });
+
+  it('renders generator function getter placeholders and internal properties', async () => {
+    const {runtimeModel, debuggerModel} = setupModels();
+    const scriptId = '1' as Protocol.Runtime.ScriptId;
+    const {rawLocation, linkifier} = createStubLinkifier(debuggerModel, scriptId, 15, 18, 'script.js:16');
+    const fnObject = createObjectWithProperties(
+        runtimeModel,
+        {
+          type: Protocol.Runtime.RemoteObjectType.Function,
+          className: 'GeneratorFunction',
+          description: 'function*() { yield [1,2,3] }',
+          objectId: 'generator-fn' as Protocol.Runtime.RemoteObjectId,
+        },
+        {
+          ownProperties: [
+            new SDK.RemoteObject.RemoteObjectProperty('length', runtimeModel.createRemoteObjectFromPrimitiveValue(0),
+                                                      false, false, true),
+            new SDK.RemoteObject.RemoteObjectProperty('name', runtimeModel.createRemoteObjectFromPrimitiveValue(''),
+                                                      false, false, true),
+            new SDK.RemoteObject.RemoteObjectProperty('prototype', runtimeModel.createRemoteObject({
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              className: 'Object',
+              description: 'Generator',
+              objectId: 'generator-fn-proto' as Protocol.Runtime.RemoteObjectId,
+              preview: {
+                type: Protocol.Runtime.ObjectPreviewType.Object,
+                description: 'Generator',
+                overflow: false,
+                properties: [],
+              },
+            }),
+                                                      false, true, true),
+          ],
+          accessorProperties: [
+            createAccessorProperty(runtimeModel, 'arguments', 'generator-arguments-getter'),
+            createAccessorProperty(runtimeModel, 'caller', 'generator-caller-getter'),
+          ],
+          internalProperties: [
+            createInternalProperty(runtimeModel, '[[FunctionLocation]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: 'internal#location' as Protocol.Runtime.RemoteObjectSubtype,
+              description: 'Object',
+              value: {scriptId, lineNumber: 15, columnNumber: 18},
+            }),
+            createInternalProperty(runtimeModel, '[[IsGenerator]]', {
+              type: Protocol.Runtime.RemoteObjectType.Boolean,
+              value: true,
+              description: 'true',
+            }),
+            createInternalProperty(runtimeModel, '[[Prototype]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              className: 'GeneratorFunction',
+              description: 'GeneratorFunction',
+              objectId: 'generator-ctor-proto' as Protocol.Runtime.RemoteObjectId,
+            }),
+            createInternalProperty(runtimeModel, '[[Scopes]]', {
+              type: Protocol.Runtime.RemoteObjectType.Object,
+              subtype: 'internal#scopeList' as Protocol.Runtime.RemoteObjectSubtype,
+              className: 'Array',
+              description: 'Scopes[1]',
+              objectId: 'generator-fn-scopes' as Protocol.Runtime.RemoteObjectId,
+            }),
+          ],
+        },
+    );
+    sinon.stub(debuggerModel, 'functionDetailsPromise').withArgs(fnObject).resolves(null);
+
+    const title = await ObjectUI.ObjectPropertiesSection.formatObjectAsFunction(fnObject, false, false);
+    const section = await expandSection(fnObject, html`<span>${title}</span>`, linkifier);
+    const lines = dumpTree(getRootTreeElement(section));
+    assert.deepEqual(lines, [
+      'ƒ* anonymous()',
+      '    length: 0',
+      '    name: ""',
+      '    prototype: Generator\u00a0{}',
+      '    arguments: (...)',
+      '    caller: (...)',
+      '    [[FunctionLocation]]: script.js:16',
+      '    [[IsGenerator]]: true',
+      '    [[Prototype]]: GeneratorFunction',
+      '    [[Scopes]]: Scopes[1]',
+    ]);
+    sinon.assert.calledOnceWithMatch(linkifier.linkifyRawLocation, sinon.match.same(rawLocation), '', 'value');
+    const getterButtons = getGetterButtons(section);
+    assert.lengthOf(getterButtons, 2);
+    for (const button of getterButtons) {
+      assert.strictEqual(button.textContent, '(...)');
+      assert.strictEqual(button.getAttribute('title'), 'Invoke property getter');
+    }
+  });
+});

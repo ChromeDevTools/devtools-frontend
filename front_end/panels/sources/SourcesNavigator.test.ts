@@ -30,6 +30,7 @@ import {
   FRAME,
   getEffectivePayload,
   getInitializedResourceTreeModel,
+  getMainFrame,
   MAIN_FRAME_ID,
 } from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
@@ -2326,6 +2327,128 @@ describe('NetworkNavigatorView accessibility', () => {
     } finally {
       networkNavigatorView.detach(true);
     }
+  });
+});
+
+describe('ContentScriptsNavigatorView', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+  const env = setupGlobalTestUniverseHooks();
+  setupActionRegistry();
+
+  beforeEach(() => {
+    setTestUniverseForWidgets(env.universe);
+    assert.exists(env.universe.networkProjectManager);
+  });
+
+  it('updates tree as multiple frames with content scripts attach and detach', async () => {
+    const domain = '127.0.0.1:8000';
+    const securityOrigin = `http://${domain}`;
+    const inspectedPageUrl = urlString`${securityOrigin}/devtools/resources/inspected-page.html`;
+    const contentscriptFrameUrl = urlString`${securityOrigin}/devtools/bindings/resources/contentscript-frame.html`;
+    const contentScriptFolder = 'devtools/resources';
+    const contentScriptUrl = urlString`${securityOrigin}/${contentScriptFolder}/content-script-42.js`;
+
+    const target = env.universe.createTarget();
+    const resourceTreeModel = target.model(SDK.ResourceTreeModel.ResourceTreeModel);
+    assert.exists(resourceTreeModel);
+    getMainFrame(target, {url: inspectedPageUrl});
+
+    const contentScriptsNavigatorView = new Sources.SourcesNavigator.ContentScriptsNavigatorView();
+    renderElementIntoDOM(contentScriptsNavigatorView, {includeCommonStyles: true});
+    await contentScriptsNavigatorView.updateComplete;
+    const navigatorView =
+        contentScriptsNavigatorView.children().find(child => child instanceof Sources.NavigatorView.NavigatorView);
+    assert.exists(navigatorView);
+
+    interface TreeNode {
+      title: string;
+      children?: TreeNode[];
+    }
+
+    async function dumpTree(view: Sources.NavigatorView.NavigatorView): Promise<TreeNode[]> {
+      await view.updateComplete;
+      const tree = view.contentElement.querySelector<UI.TreeOutline.TreeViewElement>('devtools-tree');
+      assert.exists(tree);
+      tree.flushPendingUpdatesForTesting();
+      await expandTree(view, tree);
+      function dumpElement(element: UI.TreeOutline.TreeElement): TreeNode {
+        const node: TreeNode = {title: getTreeElementTitle(element)};
+        const children = element.children();
+        if (children.length > 0) {
+          node.children = children.map(dumpElement);
+        }
+        return node;
+      }
+      return getTreeOutline(view).rootElement().children().map(dumpElement);
+    }
+
+    function attachContentScriptFrame(model: SDK.ResourceTreeModel.ResourceTreeModel, frameId: Protocol.Page.FrameId):
+        Bindings.ContentProviderBasedProject.ContentProviderBasedProject {
+      const frame = model.frameAttached(frameId, MAIN_FRAME_ID);
+      assert.exists(frame);
+      frame.navigate(getEffectivePayload(frameId, FRAME, {
+        parentId: MAIN_FRAME_ID,
+        loaderId: `${frameId}-loader` as Protocol.Network.LoaderId,
+        name: frameId,
+        url: contentscriptFrameUrl,
+        secureContextType: Protocol.Page.SecureContextType.SecureLocalhost,
+      }));
+      const project = new Bindings.ContentProviderBasedProject.ContentProviderBasedProject(
+          env.universe.workspace, `js:extensions:${frameId}`, Workspace.Workspace.projectTypes.ContentScripts, '',
+          false /* isServiceProject */);
+      Bindings.NetworkProject.NetworkProject.setTargetForProject(project, target);
+      const resourceType = Common.ResourceType.resourceTypes.Script;
+      const contentProvider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(
+          contentScriptUrl, resourceType, '42\n//# sourceURL=content-script-42.js');
+      const uiSourceCode = project.createUISourceCode(contentScriptUrl, resourceType);
+      Bindings.NetworkProject.NetworkProject.setInitialFrameAttribution(uiSourceCode, frameId);
+      project.addUISourceCodeWithProvider(uiSourceCode, contentProvider,
+                                          new Workspace.UISourceCode.UISourceCodeMetadata(null, null),
+                                          'text/javascript');
+      return project;
+    }
+
+    const expectedFrameNode = (frameId: string): TreeNode => ({
+      title: `${frameId} (contentscript-frame.html)`,
+      children: [{
+        title: domain,
+        children: [{
+          title: contentScriptFolder,
+          children: [{title: 'content-script-42.js'}],
+        }],
+      }],
+    });
+    const expectedTopNode = (childFrames: TreeNode[]): TreeNode => ({
+      title: 'top',
+      children: childFrames,
+    });
+
+    // Step 1: initialWorkspace.
+    assert.deepEqual(await dumpTree(navigatorView), []);
+
+    // Step 2: attachFrame1.
+    const frame1Id = 'frame1' as Protocol.Page.FrameId;
+    const frame1Project = attachContentScriptFrame(resourceTreeModel, frame1Id);
+    assert.deepEqual(await dumpTree(navigatorView), [expectedTopNode([expectedFrameNode('frame1')])]);
+
+    // Step 3: attachFrame2.
+    const frame2Id = 'frame2' as Protocol.Page.FrameId;
+    const frame2Project = attachContentScriptFrame(resourceTreeModel, frame2Id);
+    assert.deepEqual(
+        await dumpTree(navigatorView),
+        [expectedTopNode([expectedFrameNode('frame1'), expectedFrameNode('frame2')])],
+    );
+
+    // Step 4: detachFrame1.
+    frame1Project.removeProject();
+    resourceTreeModel.frameDetached(frame1Id, false);
+    assert.deepEqual(await dumpTree(navigatorView), [expectedTopNode([expectedFrameNode('frame2')])]);
+
+    // Step 5: detachFrame2.
+    frame2Project.removeProject();
+    resourceTreeModel.frameDetached(frame2Id, false);
+    assert.deepEqual(await dumpTree(navigatorView), []);
   });
 });
 

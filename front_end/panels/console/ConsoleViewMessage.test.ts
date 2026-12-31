@@ -1067,6 +1067,69 @@ describe('ConsoleViewMessage', () => {
         linkifier.dispose();
       }
     });
+
+    it('linkifies relative URLs in error-like string messages against the target inspected URL', async () => {
+      const errorText = [
+        'Error with relative links',
+        '    at (foo1.js:10:50)',
+        '    at (//foo2.js:10:50)',
+        '    at (/foo3.js:10:50)',
+        '    at (../foo4.js:10:50)',
+        '    at (./foo5.js:10:50)',
+        '    at (./bar/foo6.js:10:50)',
+      ].join('\n');
+
+      const target = createTarget();
+      target.setInspectedURL(
+          Platform.DevToolsPath.urlString`http://127.0.0.1:8000/devtools/resources/inspected-page.html`);
+      const runtimeModel = target.model(SDK.RuntimeModel.RuntimeModel);
+      assert.exists(runtimeModel);
+
+      const rawMessage = new SDK.ConsoleModel.ConsoleMessage(
+          runtimeModel,
+          Common.Console.FrontendMessageSource.ConsoleAPI,
+          Protocol.Log.LogEntryLevel.Info,
+          errorText,
+          {
+            type: Protocol.Runtime.ConsoleAPICalledEventType.Log,
+            parameters: [{type: Protocol.Runtime.RemoteObjectType.String, value: errorText}],
+          },
+      );
+      const {message: viewMessage} = createConsoleViewMessageWithStubDeps(rawMessage);
+      const messageEl = viewMessage.toMessageElement();
+      renderElementIntoDOM(messageEl);
+      await viewMessage.formatErrorStackPromiseForTest();
+      await UI.Widget.Widget.allUpdatesComplete;
+      await raf();
+
+      assert.strictEqual(
+          viewMessage.toMessageTextString(),
+          [
+            'Error with relative links',
+            '    at foo1.js:10:50',
+            '    at foo2.js:10:50',
+            '    at :8000/foo3.js:10:50',
+            '    at :8000/devtools/foo4.js:10:50',
+            '    at foo5.js:10:50',
+            '    at bar/foo6.js:10:50',
+          ].join('\n'),
+      );
+      const links = [...messageEl.querySelectorAll<HTMLElement>('.console-message-text .devtools-link')];
+      assert.deepEqual(
+          links.map(link => ({
+                      text: link.textContent,
+                      href: 'href' in link ? link.href : undefined,
+                    })),
+          [
+            {text: 'foo1.js:10:50', href: 'http://127.0.0.1:8000/devtools/resources/foo1.js'},
+            {text: 'foo2.js:10:50', href: 'http://foo2.js'},
+            {text: ':8000/foo3.js:10:50', href: 'http://127.0.0.1:8000/foo3.js'},
+            {text: ':8000/devtools/foo4.js:10:50', href: 'http://127.0.0.1:8000/devtools/foo4.js'},
+            {text: 'foo5.js:10:50', href: 'http://127.0.0.1:8000/devtools/resources/foo5.js'},
+            {text: 'bar/foo6.js:10:50', href: 'http://127.0.0.1:8000/devtools/resources/bar/foo6.js'},
+          ],
+      );
+    });
   });
   describe('console insights', () => {
     const createMessage = (

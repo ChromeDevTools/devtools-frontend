@@ -26,6 +26,7 @@ import {
   getInitializedResourceTreeModel,
   getMainFrame,
   MAIN_FRAME_ID,
+  navigate,
 } from '../../testing/ResourceTreeHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {createTarget} from '../../testing/TargetHelpers.js';
@@ -111,6 +112,29 @@ describe('NavigatorView', () => {
       return node;
     }
     return getTreeOutline(navigatorView).rootElement().children().map(dumpElement);
+  }
+
+  function expandAndDump(navigatorView: Sources.NavigatorView.NavigatorView): DumpedTreeNode[] {
+    function collectUnexpanded(element: UI.TreeOutline.TreeElement, out: UI.TreeOutline.TreeElement[]): void {
+      if (element.isExpandable() && !element.expanded) {
+        out.push(element);
+        return;
+      }
+      for (const child of element.children()) {
+        collectUnexpanded(child, out);
+      }
+    }
+    while (true) {
+      const toExpand: UI.TreeOutline.TreeElement[] = [];
+      collectUnexpanded(getTreeOutline(navigatorView).rootElement(), toExpand);
+      if (toExpand.length === 0) {
+        break;
+      }
+      for (const element of toExpand) {
+        element.expand();
+      }
+    }
+    return dumpTree(navigatorView);
   }
 
   function getTreeOutline(navigatorView: Sources.NavigatorView.NavigatorView): UI.TreeOutline.TreeOutline {
@@ -960,29 +984,6 @@ describe('NavigatorView', () => {
            return uiSourceCode;
          }
 
-         function expandAndDump(navigatorView: Sources.NavigatorView.NavigatorView): DumpedTreeNode[] {
-           function collectUnexpanded(element: UI.TreeOutline.TreeElement, out: UI.TreeOutline.TreeElement[]): void {
-             if (element.isExpandable() && !element.expanded) {
-               out.push(element);
-               return;
-             }
-             for (const child of element.children()) {
-               collectUnexpanded(child, out);
-             }
-           }
-           while (true) {
-             const toExpand: UI.TreeOutline.TreeElement[] = [];
-             collectUnexpanded(getTreeOutline(navigatorView).rootElement(), toExpand);
-             if (toExpand.length === 0) {
-               break;
-             }
-             for (const element of toExpand) {
-               element.expand();
-             }
-           }
-           return dumpTree(navigatorView);
-         }
-
          const networkUrls = [
            urlString`http://foo.com/block.js?block=foo`,
            urlString`http://foo.com/ga.js`,
@@ -1120,6 +1121,189 @@ describe('NavigatorView', () => {
            contentScriptsProject.removeProject();
          }
        });
+  });
+
+  describe('cross-origin OOPIFs', () => {
+    it('renders nested cross-origin OOPIF frame trees across reachable folder grouping modes', async () => {
+      const origin1 = '127.0.0.1:8000';
+      const origin2 = 'devtools.oopif.test:8000';
+      const folder = 'devtools/oopif/resources';
+      const pageUrl = urlString`http://${origin1}/${folder}/page.html`;
+      const iframe1Url = urlString`http://${origin1}/${folder}/iframe.html?first`;
+      const iframe2Url = urlString`http://${origin2}/${folder}/iframe.html?second`;
+      const innerIframe1Url = urlString`http://${origin1}/${folder}/inner-iframe.html?first`;
+      const innerIframe2Url = urlString`http://${origin2}/${folder}/inner-iframe.html?second`;
+
+      const mainFrame = getMainFrame(target, {url: pageUrl});
+      const mainRtm = await getInitializedResourceTreeModel(target);
+      const pageIframe1 = await addChildFrame(target, {name: 'page-iframe1', url: iframe1Url});
+      const iframeIframe1 = mainRtm.frameAttached('iframe-iframe1' as Protocol.Page.FrameId, pageIframe1.id);
+      assert.exists(iframeIframe1);
+      navigate(iframeIframe1, {name: 'iframe-iframe1', url: innerIframe1Url});
+
+      const oopifTarget1 =
+          createTarget({id: 'oopif-1' as Protocol.Target.TargetID, parentTarget: target, type: SDK.Target.Type.FRAME});
+      const oopif1Rtm = await getInitializedResourceTreeModel(oopifTarget1);
+      const oopifFrame2 = oopif1Rtm.frameAttached('oopif-frame-2' as Protocol.Page.FrameId, mainFrame.id);
+      assert.exists(oopifFrame2);
+      navigate(oopifFrame2, {url: iframe2Url});
+      const oopifInner2 = oopif1Rtm.frameAttached('oopif-inner-2' as Protocol.Page.FrameId, oopifFrame2.id);
+      assert.exists(oopifInner2);
+      navigate(oopifInner2, {name: 'iframe-iframe2', url: innerIframe2Url});
+
+      const oopifTarget2 =
+          createTarget({id: 'oopif-2' as Protocol.Target.TargetID, parentTarget: target, type: SDK.Target.Type.FRAME});
+      const oopif2Rtm = await getInitializedResourceTreeModel(oopifTarget2);
+      const pageIframe1Oopif =
+          oopif2Rtm.frameAttached('oopif-inner-from-first' as Protocol.Page.FrameId, pageIframe1.id);
+      assert.exists(pageIframe1Oopif);
+      navigate(pageIframe1Oopif, {url: innerIframe2Url});
+
+      const oopifTarget3 = createTarget(
+          {id: 'oopif-3' as Protocol.Target.TargetID, parentTarget: oopifTarget1, type: SDK.Target.Type.FRAME});
+      const oopif3Rtm = await getInitializedResourceTreeModel(oopifTarget3);
+      const oopifFrame2Inner1 =
+          oopif3Rtm.frameAttached('oopif-inner-from-second' as Protocol.Page.FrameId, oopifFrame2.id);
+      assert.exists(oopifFrame2Inner1);
+      navigate(oopifFrame2Inner1, {url: innerIframe1Url});
+
+      const projects: Bindings.ContentProviderBasedProject.ContentProviderBasedProject[] = [];
+      function createNetworkProject(id: string, projectTarget: SDK.Target.Target):
+          Bindings.ContentProviderBasedProject.ContentProviderBasedProject {
+        const project = new Bindings.ContentProviderBasedProject.ContentProviderBasedProject(
+            workspace, id, Workspace.Workspace.projectTypes.Network, id, false /* isServiceProject */);
+        Bindings.NetworkProject.NetworkProject.setTargetForProject(project, projectTarget);
+        projects.push(project);
+        return project;
+      }
+
+      function addDocument(
+          project: Bindings.ContentProviderBasedProject.ContentProviderBasedProject,
+          frame: SDK.ResourceTreeModel.ResourceTreeFrame,
+          url: Platform.DevToolsPath.UrlString,
+          ): void {
+        const resourceType = Common.ResourceType.resourceTypes.Document;
+        const contentProvider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(url, resourceType, '');
+        const uiSourceCode = project.createUISourceCode(url, resourceType);
+        Bindings.NetworkProject.NetworkProject.setInitialFrameAttribution(uiSourceCode, frame.id);
+        project.addUISourceCodeWithProvider(uiSourceCode, contentProvider,
+                                            new Workspace.UISourceCode.UISourceCodeMetadata(null, null), 'text/html');
+      }
+
+      const mainProject = createNetworkProject('OOPIF_MAIN_PROJECT', target);
+      addDocument(mainProject, mainFrame, pageUrl);
+      addDocument(mainProject, pageIframe1, iframe1Url);
+      addDocument(mainProject, iframeIframe1, innerIframe1Url);
+
+      const oopif1Project = createNetworkProject('OOPIF_1_PROJECT', oopifTarget1);
+      addDocument(oopif1Project, oopifFrame2, iframe2Url);
+      addDocument(oopif1Project, oopifInner2, innerIframe2Url);
+
+      const oopif2Project = createNetworkProject('OOPIF_2_PROJECT', oopifTarget2);
+      addDocument(oopif2Project, pageIframe1Oopif, innerIframe2Url);
+
+      const oopif3Project = createNetworkProject('OOPIF_3_PROJECT', oopifTarget3);
+      addDocument(oopif3Project, oopifFrame2Inner1, innerIframe1Url);
+
+      const expectedFrame: DumpedTreeNode[] = [{
+        title: 'top',
+        children: [
+          {title: 'page.html'},
+          {
+            title: 'iframe.html',
+            children: [
+              {title: 'iframe.html?second'},
+              {title: 'iframe-iframe2 (inner-iframe.html)', children: [{title: 'inner-iframe.html?second'}]},
+              {title: 'inner-iframe.html', children: [{title: 'inner-iframe.html?first'}]},
+            ],
+          },
+          {
+            title: 'page-iframe1 (iframe.html)',
+            children: [
+              {title: 'iframe.html?first'},
+              {title: 'iframe-iframe1 (inner-iframe.html)', children: [{title: 'inner-iframe.html?first'}]},
+              {title: 'inner-iframe.html', children: [{title: 'inner-iframe.html?second'}]},
+            ],
+          },
+        ],
+      }];
+      const expectedFrameDomainFolder: DumpedTreeNode[] = [{
+        title: 'top',
+        children: [
+          {
+            title: origin1,
+            children: [{title: folder, children: [{title: 'page.html'}]}],
+          },
+          {
+            title: 'iframe.html',
+            children: [
+              {
+                title: origin2,
+                children: [{title: folder, children: [{title: 'iframe.html?second'}]}],
+              },
+              {
+                title: 'iframe-iframe2 (inner-iframe.html)',
+                children: [{
+                  title: origin2,
+                  children: [{title: folder, children: [{title: 'inner-iframe.html?second'}]}],
+                }],
+              },
+              {
+                title: 'inner-iframe.html',
+                children: [{
+                  title: origin1,
+                  children: [{title: folder, children: [{title: 'inner-iframe.html?first'}]}],
+                }],
+              },
+            ],
+          },
+          {
+            title: 'page-iframe1 (iframe.html)',
+            children: [
+              {
+                title: origin1,
+                children: [{title: folder, children: [{title: 'iframe.html?first'}]}],
+              },
+              {
+                title: 'iframe-iframe1 (inner-iframe.html)',
+                children: [{
+                  title: origin1,
+                  children: [{title: folder, children: [{title: 'inner-iframe.html?first'}]}],
+                }],
+              },
+              {
+                title: 'inner-iframe.html',
+                children: [{
+                  title: origin2,
+                  children: [{title: folder, children: [{title: 'inner-iframe.html?second'}]}],
+                }],
+              },
+            ],
+          },
+        ],
+      }];
+
+      const groupByFolderSetting = Common.Settings.Settings.instance().resolve(
+          SettingsUI.SourcesSettings.navigatorGroupByFolderSettingDescriptor);
+      const navigatorView = createNavigatorView(undefined, {mount: false});
+      navigatorView.projectFilter = p => p.type() === Workspace.Workspace.projectTypes.Network;
+      try {
+        renderElementIntoDOM(navigatorView);
+        await navigatorView.updateComplete;
+
+        groupByFolderSetting.set(false);
+        assert.deepEqual(expandAndDump(navigatorView), expectedFrame);
+
+        groupByFolderSetting.set(true);
+        assert.deepEqual(expandAndDump(navigatorView), expectedFrameDomainFolder);
+      } finally {
+        groupByFolderSetting.set(true);
+        navigatorView.detach(true);
+        for (const project of projects) {
+          project.removeProject();
+        }
+      }
+    });
   });
 
   describe('node removal', () => {

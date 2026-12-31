@@ -2768,4 +2768,58 @@ describe('TimelineFlameChartView', function() {
       await assertNoAxeViolations(networkFlameChart.contentElement);
     });
   });
+
+  describe('main flamechart accessibility', () => {
+    it('has no accessibility violations in rendered and selected main flamechart states', async function() {
+      const parsedTrace =
+          await TraceLoader.traceEngine(this, 'web-dev-with-commit.json.gz', {withModificationsManager: true});
+      const mainEntries = allThreadEntriesInTrace(parsedTrace);
+      assert.isAbove(mainEntries.length, 0);
+
+      const flameChartView = createFlameChartView();
+      activeWidgets.push(flameChartView);
+      renderWidgetInVbox(flameChartView, {width: 800, height: 600});
+      await flameChartView.updateComplete;
+
+      flameChartView.setModel({parsedTrace, eventToRelatedInsightsMap: new Map()});
+      await flameChartView.updateComplete;
+      await doubleRaf();
+
+      const mainFlameChart = flameChartView.getMainFlameChart();
+      const timelineData = mainFlameChart.timelineData();
+      assert.isNotNull(timelineData);
+      assert.isAbove(timelineData.entryStartTimes.length, 0);
+      assert.isAtLeast(timelineData.groups.length, 1);
+      const mainGroupIndex = timelineData.groups.findIndex(group => group.name.startsWith('Main'));
+      assert.isAtLeast(mainGroupIndex, 0);
+
+      const initialRect = mainFlameChart.contentElement.getBoundingClientRect();
+      assert.isAbove(initialRect.width, 0);
+      assert.isAbove(initialRect.height, 0);
+
+      const canvas = mainFlameChart.getCanvas();
+      assert.isAbove(canvas.width, 0);
+      assert.isAbove(canvas.height, 0);
+      assert.strictEqual(canvas.getAttribute('role'), 'tree');
+      assert.strictEqual(canvas.getAttribute('aria-label'), 'Flame chart');
+      assert.strictEqual(canvas.tabIndex, 0);
+
+      // Verify rendered main flamechart accessibility before selecting an entry.
+      await assertNoAxeViolations(mainFlameChart.contentElement);
+
+      const selectedEntry = mainEntries[0];
+      await flameChartView.setSelectionAndReveal(Timeline.TimelineSelection.selectionFromEvent(selectedEntry));
+      await flameChartView.updateComplete;
+      await doubleRaf();
+
+      const selectedRect = mainFlameChart.contentElement.getBoundingClientRect();
+      assert.isAbove(selectedRect.width, 0);
+      assert.isAbove(selectedRect.height, 0);
+      assert.isAbove(canvas.width, 0);
+      assert.isAbove(canvas.height, 0);
+
+      // Verify entry-selected main flamechart accessibility.
+      await assertNoAxeViolations(mainFlameChart.contentElement);
+    });
+  });
 });

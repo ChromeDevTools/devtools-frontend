@@ -3,13 +3,14 @@
 // found in the LICENSE file.
 
 import {assert} from 'chai';
-import {beforeEach, describe, it} from 'mocha';
+import {afterEach, beforeEach, describe, it} from 'mocha';
 
 import type * as Common from '../../core/common/common.js';
 import * as Platform from '../../core/platform/platform.js';
 import * as SDK from '../../core/sdk/sdk.js';
 import type * as Protocol from '../../generated/protocol.js';
 import {setupLocaleHooks} from '../../testing/LocaleHelpers.js';
+import {MockCDPConnection} from '../../testing/MockCDPConnection.js';
 import {createResource, getMainFrame} from '../../testing/ResourceHelpers.js';
 import {setupRuntimeHooks} from '../../testing/RuntimeHelpers.js';
 import {TestUniverse} from '../../testing/TestUniverse.js';
@@ -648,5 +649,106 @@ describe('IgnoreListManager', () => {
       assert.deepEqual(ignoreListPatternsFor(urlString`data:text/html,foo`), []);
       assert.deepEqual(ignoreListPatternsFor(urlString`about:blank`), []);
     });
+  });
+});
+
+describe('IgnoreListManager source map detach on reload', () => {
+  setupLocaleHooks();
+  setupRuntimeHooks();
+
+  const INSPECTED_URL = urlString`http://127.0.0.1:8000/devtools/resources/inspected-page.html`;
+  const EVAL_IN_URL = urlString`http://127.0.0.1:8000/devtools/resources/eval-in`;
+  const SCRIPT_ID = '6' as Protocol.Runtime.ScriptId;
+  const SOURCE_MAP = {
+    version: 3,
+    file: 'eval-in.js',
+    sourceRoot: '',
+    sources: ['eval-in'],
+    names: [],
+    mappings: 'AAAA,OAAO,CAAC,GAAG,CAAC,CAAC,CAAC,CAAC',
+    sourcesContent: ['console.log(1);'],
+  };
+  const SOURCE_MAP_URL = 'data:,' + encodeURIComponent(JSON.stringify(SOURCE_MAP));
+
+  let universe: TestUniverse;
+
+  afterEach(() => {
+    universe.dispose();
+  });
+
+  it('detaches ignore-listed source maps and clears blackboxed ranges on reload', async () => {
+    const blackboxPatternCalls: Protocol.Debugger.SetBlackboxPatternsRequest[] = [];
+    const blackboxedRangeCalls: Protocol.Debugger.SetBlackboxedRangesRequest[] = [];
+    const connection = new MockCDPConnection();
+    connection.setSuccessHandler('Debugger.enable',
+                                 () => ({debuggerId: 'DEBUGGER_ID' as Protocol.Runtime.UniqueDebuggerId}));
+    connection.setSuccessHandler('Debugger.setBlackboxPatterns', params => {
+      blackboxPatternCalls.push(params);
+      return {};
+    });
+    connection.setSuccessHandler('Debugger.setBlackboxExecutionContexts', () => ({}));
+    connection.setSuccessHandler('Debugger.setBlackboxedRanges', params => {
+      blackboxedRangeCalls.push(params);
+      return {};
+    });
+
+    universe = new TestUniverse();
+    const {debuggerWorkspaceBinding, ignoreListManager, workspace} = universe;
+    const target = universe.createTarget({url: INSPECTED_URL, connection});
+    target.setInspectedURL(INSPECTED_URL);
+    const debuggerModel = notNull(target.model(SDK.DebuggerModel.DebuggerModel));
+    const sourceMapManager = debuggerModel.sourceMapManager();
+
+    const {promise: patternApplied, resolve: resolvePattern} = Promise.withResolvers<void>();
+    ignoreListManager.addChangeListener(resolvePattern);
+    universe.settings.resolve(Workspace.IgnoreListManager.skipStackFramesPatternSettingDescriptor).set('.*');
+    await patternApplied;
+    ignoreListManager.removeChangeListener(resolvePattern);
+
+    assert.deepEqual(blackboxPatternCalls.at(-1), {patterns: ['.*'], skipAnonymous: false});
+
+    const sourceMapAttached = sourceMapManager.once(SDK.SourceMapManager.Events.SourceMapAttached);
+    const evalInAdded = debuggerWorkspaceBinding.waitForUISourceCodeAdded(EVAL_IN_URL, target);
+    const rangesApplied = ignoreListManager.once(Workspace.IgnoreListManager.Events.IGNORED_SCRIPT_RANGES_UPDATED);
+
+    const parsedScript =
+        debuggerModel.parsedScriptSource(SCRIPT_ID, urlString``, 0, 0, 1, 282, 0, '', undefined, SOURCE_MAP_URL, false,
+                                         false, 0, false, null, null, null, null, urlString``, null);
+
+    const [{client: script, sourceMap}, evalInUISourceCode, updatedScriptOnAttach] =
+        await Promise.all([sourceMapAttached, evalInAdded, rangesApplied]);
+    assert.strictEqual(script, parsedScript);
+    assert.strictEqual(updatedScriptOnAttach, script);
+    assert.strictEqual(sourceMapManager.sourceMapForClient(script), sourceMap);
+    assert.isTrue(ignoreListManager.isUserOrSourceMapIgnoreListedUISourceCode(evalInUISourceCode));
+    assert.deepEqual(blackboxedRangeCalls, [{
+                       scriptId: SCRIPT_ID,
+                       positions: [
+                         {lineNumber: 0, columnNumber: 0},
+                         {lineNumber: 2147483647, columnNumber: 2147483647},
+                       ],
+                     }]);
+
+    const sourceMapDetached = sourceMapManager.once(SDK.SourceMapManager.Events.SourceMapDetached);
+    const rangesCleared = ignoreListManager.once(Workspace.IgnoreListManager.Events.IGNORED_SCRIPT_RANGES_UPDATED);
+
+    debuggerModel.globalObjectCleared();
+
+    const [detached, updatedScriptOnDetach] = await Promise.all([sourceMapDetached, rangesCleared]);
+    assert.strictEqual(detached.client, script);
+    assert.strictEqual(detached.sourceMap, sourceMap);
+    assert.strictEqual(updatedScriptOnDetach, script);
+    assert.isUndefined(sourceMapManager.sourceMapForClient(script));
+    assert.isNull(workspace.uiSourceCodeForURL(EVAL_IN_URL));
+    assert.deepEqual(blackboxedRangeCalls, [
+      {
+        scriptId: SCRIPT_ID,
+        positions: [
+          {lineNumber: 0, columnNumber: 0},
+          {lineNumber: 2147483647, columnNumber: 2147483647},
+        ],
+      },
+      {scriptId: SCRIPT_ID, positions: []},
+    ]);
   });
 });

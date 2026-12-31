@@ -7,6 +7,7 @@ import {assert} from 'chai';
 import {describe, it} from '../conductor/mocha-interface.js';
 import {
   CONSOLE_TAB_SELECTOR,
+  CONSOLE_VIEW_IN_DRAWER_SELECTOR,
   maybeGetCurrentConsoleMessages,
 } from '../helpers/console-helpers.js';
 import {getAvailableSnippets, openCommandMenu, showSnippetsAutocompletion} from '../helpers/quick_open-helpers.js';
@@ -17,6 +18,7 @@ import {
   getWatchExpressionsValues,
   openSnippetsSubPane,
   openSourcesPanel,
+  PAUSE_INDICATOR_SELECTOR,
   runSnippet,
   waitForHighlightedLine,
 } from '../helpers/sources-helpers.js';
@@ -66,6 +68,11 @@ describe('Expression evaluation', () => {
     await createNewSnippet(devToolsPage, 'New snippet', undefined);
     await devToolsPage.typeText(`(x => {debugger})(${message});`);
     await runSnippet(devToolsPage);
+    // Running a snippet opens the Console drawer asynchronously; wait for it so
+    // navigateToConsoleTab does not click the Console tab mid-open and reparent
+    // ConsoleView after its VE impressions are already logged under the drawer.
+    await devToolsPage.waitFor(CONSOLE_VIEW_IN_DRAWER_SELECTOR);
+    await devToolsPage.waitFor(PAUSE_INDICATOR_SELECTOR);
   }
 
   it('evaluates a selected expression in the console', async ({devToolsPage}) => {

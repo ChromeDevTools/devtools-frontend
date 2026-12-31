@@ -1184,6 +1184,144 @@ describe('NavigatorView', () => {
          await navigatorView.updateComplete;
          assert.deepEqual(dumpTree(navigatorView), []);
        });
+
+    it('keeps the frame tree node when removing a ContentScripts project sharing the same frame', async () => {
+      const mainFrame = await getMainFrame(target);
+      const groupByFolderSetting = Common.Settings.Settings.instance().resolve(
+          SettingsUI.SourcesSettings.navigatorGroupByFolderSettingDescriptor);
+      const inspectedPageUrl = urlString`http://127.0.0.1:8000/devtools/resources/inspected-page.html`;
+      const rootUrl = 'http://127.0.0.1:8000/devtools/sources/LayoutTests/inspector/debugger/';
+      const scriptUrl = urlString`${rootUrl}foo/bar/script.js`;
+      const contentScriptUrl = urlString`${rootUrl}foo/bar/contentScript2.js?a=1`;
+
+      const {project: networkProject} =
+          addResourceAndUISourceCode(inspectedPageUrl, mainFrame, '<html></html>', 'text/html');
+      addResourceAndUISourceCode(scriptUrl, mainFrame, '', 'text/javascript', networkProject);
+
+      const contentScriptsProject = new Bindings.ContentProviderBasedProject.ContentProviderBasedProject(
+          workspace, 'CONTENT_SCRIPTS_SHARED_FRAME', Workspace.Workspace.projectTypes.ContentScripts, 'Content scripts',
+          false /* isServiceProject */);
+      Bindings.NetworkProject.NetworkProject.setTargetForProject(contentScriptsProject, target);
+      const contentScriptProvider = TextUtils.StaticContentProvider.StaticContentProvider.fromString(
+          contentScriptUrl, Common.ResourceType.resourceTypes.Script, '');
+      const contentScriptUiSourceCode =
+          contentScriptsProject.createUISourceCode(contentScriptUrl, Common.ResourceType.resourceTypes.Script);
+      Bindings.NetworkProject.NetworkProject.setInitialFrameAttribution(contentScriptUiSourceCode, mainFrame.id);
+      contentScriptsProject.addUISourceCodeWithProvider(contentScriptUiSourceCode, contentScriptProvider,
+                                                        new Workspace.UISourceCode.UISourceCodeMetadata(null, null),
+                                                        'text/javascript');
+
+      function expandAllAndDump(navigatorView: Sources.NavigatorView.NavigatorView): DumpedTreeNode[] {
+        function collectUnexpanded(element: UI.TreeOutline.TreeElement, out: UI.TreeOutline.TreeElement[]): void {
+          if (element.isExpandable() && !element.expanded) {
+            out.push(element);
+            return;
+          }
+          for (const child of element.children()) {
+            collectUnexpanded(child, out);
+          }
+        }
+        while (true) {
+          const toExpand: UI.TreeOutline.TreeElement[] = [];
+          collectUnexpanded(getTreeOutline(navigatorView).rootElement(), toExpand);
+          if (toExpand.length === 0) {
+            break;
+          }
+          for (const element of toExpand) {
+            element.expand();
+          }
+        }
+        return dumpTree(navigatorView);
+      }
+
+      const expectedNetworkGrouped: DumpedTreeNode[] = [
+        {
+          title: 'top',
+          children: [
+            {
+              title: '127.0.0.1:8000',
+              children: [
+                {
+                  title: 'devtools',
+                  children: [
+                    {title: 'resources', children: [{title: 'inspected-page.html'}]},
+                    {title: 'sources/LayoutTests/inspector/debugger/foo/bar', children: [{title: 'script.js'}]},
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ];
+      const expectedNetworkFlat: DumpedTreeNode[] = [
+        {
+          title: 'top',
+          children: [
+            {title: 'inspected-page.html'},
+            {title: 'script.js'},
+          ],
+        },
+      ];
+
+      const networkNavView = createNavigatorView(undefined, {mount: false});
+      networkNavView.projectFilter = p => p.type() === Workspace.Workspace.projectTypes.Network;
+      const unfilteredNavView = createNavigatorView(undefined, {mount: false});
+
+      try {
+        groupByFolderSetting.set(true);
+        renderElementIntoDOM(networkNavView, {allowMultipleChildren: true});
+        renderElementIntoDOM(unfilteredNavView, {allowMultipleChildren: true});
+        await networkNavView.updateComplete;
+        await unfilteredNavView.updateComplete;
+
+        assert.deepEqual(expandAllAndDump(networkNavView), expectedNetworkGrouped);
+        assert.deepEqual(expandAllAndDump(unfilteredNavView), [
+          {
+            title: 'top',
+            children: [
+              {
+                title: '127.0.0.1:8000',
+                children: [
+                  {
+                    title: 'devtools',
+                    children: [
+                      {title: 'resources', children: [{title: 'inspected-page.html'}]},
+                      {
+                        title: 'sources/LayoutTests/inspector/debugger/foo/bar',
+                        children: [
+                          {title: 'contentScript2.js?a=1'},
+                          {title: 'script.js'},
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ]);
+
+        contentScriptsProject.removeProject();
+        await networkNavView.updateComplete;
+        await unfilteredNavView.updateComplete;
+
+        assert.deepEqual(expandAllAndDump(networkNavView), expectedNetworkGrouped);
+        assert.deepEqual(expandAllAndDump(unfilteredNavView), expectedNetworkGrouped);
+
+        groupByFolderSetting.set(false);
+        await networkNavView.updateComplete;
+        await unfilteredNavView.updateComplete;
+
+        assert.deepEqual(expandAllAndDump(networkNavView), expectedNetworkFlat);
+        assert.deepEqual(expandAllAndDump(unfilteredNavView), expectedNetworkFlat);
+      } finally {
+        groupByFolderSetting.set(true);
+        networkNavView.detach(true);
+        unfilteredNavView.detach(true);
+        networkProject.removeProject();
+        contentScriptsProject.removeProject();
+      }
+    });
   });
 
   describe('authored and deployed grouping', () => {

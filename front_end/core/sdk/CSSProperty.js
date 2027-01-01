@@ -167,16 +167,21 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
             return true;
         }
         const range = this.range.relativeTo(this.ownerStyle.range.startLine, this.ownerStyle.range.startColumn);
-        const indentation = this.ownerStyle.cssText ?
-            this.#detectIndentation(this.ownerStyle.cssText) :
+        const cssText = this.ownerStyle.cssText;
+        const indentation = cssText ?
+            this.#detectIndentation(cssText) :
             this.ownerStyle.cssModel().target().targetManager().settings.resolve(textEditorIndentSettingDescriptor).get();
-        const endIndentation = this.ownerStyle.cssText ? indentation.substring(0, this.ownerStyle.range.endColumn) : '';
-        const text = new TextUtils.Text.Text(this.ownerStyle.cssText || '');
+        const leadingNewline = !cssText || /^[ \t]*\r?\n/.test(cssText);
+        const trailingNewline = !cssText || /\r?\n[ \t]*$/.test(cssText);
+        const endIndentation = cssText && trailingNewline ? indentation.substring(0, this.ownerStyle.range.endColumn) : '';
+        const text = new TextUtils.Text.Text(cssText || '');
         const newStyleText = text.replaceRange(range, Platform.StringUtilities.sprintf(';%s;', propertyText));
-        const styleText = CSSProperty.formatStyle(newStyleText, indentation, endIndentation);
+        const styleText = CSSProperty.formatStyle(newStyleText, indentation, endIndentation, { leadingNewline, trailingNewline });
         return await this.ownerStyle.setText(styleText, majorChange);
     }
-    static formatStyle(styleText, indentation, endIndentation) {
+    static formatStyle(styleText, indentation, endIndentation, options) {
+        const leadingNewline = options?.leadingNewline ?? true;
+        const trailingNewline = options?.trailingNewline ?? true;
         const doubleIndent = indentation.substring(endIndentation.length) + indentation;
         if (indentation) {
             indentation = '\n' + indentation;
@@ -191,7 +196,10 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
             flushProperty('');
         }
         result = result.trimEnd();
-        return result + (indentation ? '\n' + endIndentation : '');
+        return result + (indentation && trailingNewline ? '\n' + endIndentation : '');
+        function propertyIndent() {
+            return !leadingNewline && !result.trimEnd() ? '' : indentation;
+        }
         function flushProperty(terminator) {
             // While `propertyText` can generally be trimmed, doing so
             // breaks valid CSS declarations such as `--foo:  ;` which would
@@ -199,8 +207,8 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
             // implementation takes special care to restore a single
             // whitespace token in this edge case. https://crbug.com/1071296
             const trimmedPropertyText = propertyText.trim();
-            result = result.trimEnd() + indentation + trimmedPropertyText + (trimmedPropertyText.endsWith(':') ? ' ' : '') +
-                terminator;
+            result = result.trimEnd() + propertyIndent() + trimmedPropertyText +
+                (trimmedPropertyText.endsWith(':') ? ' ' : '') + terminator;
             needsSemi = false;
             insideProperty = false;
             propertyName = '';
@@ -210,7 +218,7 @@ export class CSSProperty extends Common.ObjectWrapper.ObjectWrapper {
                 const disabledProperty = tokenType === 'comment' && isDisabledProperty(token);
                 const isPropertyStart = tokenType === 'property';
                 if (disabledProperty) {
-                    result = result.trimEnd() + indentation + token;
+                    result = result.trimEnd() + propertyIndent() + token;
                 }
                 else if (isPropertyStart) {
                     insideProperty = true;

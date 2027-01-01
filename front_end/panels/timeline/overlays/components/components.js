@@ -482,6 +482,10 @@ var entryLabelOverlay_css_default = `/*
     padding: 0;
     border: none;
     background: var(--sys-color-inverse-surface);
+
+    &:focus-visible {
+      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
+    }
   }
 
   .ai-label-loading,
@@ -494,7 +498,7 @@ var entryLabelOverlay_css_default = `/*
   .ai-label-button-wrapper:focus-within,
   .ai-label-button-wrapper:hover {
     width: auto;
-    height: var(--sys-size-13);
+    height: var(--sys-size-14);
     padding: var(--sys-size-3) var(--sys-size-5);
 
     * {
@@ -504,6 +508,7 @@ var entryLabelOverlay_css_default = `/*
 
   .ai-label-button {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
     gap: var(--sys-size-4);
     padding: var(--sys-size-3) var(--sys-size-5);
@@ -520,6 +525,10 @@ var entryLabelOverlay_css_default = `/*
 
     &:hover {
       background: var(--sys-color-state-hover-on-subtle);
+    }
+
+    &:focus-visible {
+      outline: var(--sys-size-2) solid var(--sys-color-state-focus-ring);
     }
   }
 

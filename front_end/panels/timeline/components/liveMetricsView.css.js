@@ -15,7 +15,6 @@ export default `/*
   font-size: var(--sys-typescale-body4-size);
   line-height: var(--sys-typescale-body4-line-height);
   font-weight: var(--ref-typeface-weight-regular);
-  user-select: text;
 }
 
 .live-metrics-view {
@@ -298,6 +297,7 @@ export default `/*
 
 .collection-period-range {
   font-weight: var(--ref-typeface-weight-medium);
+  user-select: text;
 }
 
 devtools-link {
@@ -351,6 +351,7 @@ devtools-link {
   border-top: var(--sys-size-1) solid var(--sys-color-divider);
   padding: var(--sys-size-4) var(--sys-size-3);
   margin-left: var(--subpart-table-margin);
+  user-select: text;
 }
 
 .subpart-table-row {
@@ -381,7 +382,6 @@ devtools-link {
   font-size: var(--sys-typescale-body4-size);
   line-height: var(--sys-typescale-body4-line-height);
   font-weight: var(--ref-typeface-weight-regular);
-  user-select: text;
 
   main {
     width: var(--sys-size-30);

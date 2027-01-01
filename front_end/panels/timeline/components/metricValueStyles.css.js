@@ -11,6 +11,7 @@ export default `/*
 
 .metric-value {
   text-wrap: nowrap;
+  user-select: text;
 }
 
 .metric-value.dim {

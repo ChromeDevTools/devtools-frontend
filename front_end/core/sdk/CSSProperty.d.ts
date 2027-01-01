@@ -34,7 +34,10 @@ export declare class CSSProperty extends Common.ObjectWrapper.ObjectWrapper<Even
     get propertyText(): string | null;
     activeInStyle(): boolean;
     setText(propertyText: string, majorChange: boolean, overwrite?: boolean): Promise<boolean>;
-    static formatStyle(styleText: string, indentation: string, endIndentation: string): string;
+    static formatStyle(styleText: string, indentation: string, endIndentation: string, options?: {
+        leadingNewline?: boolean;
+        trailingNewline?: boolean;
+    }): string;
     setValue(newValue: string, majorChange: boolean, overwrite: boolean, userCallback?: ((arg0: boolean) => void)): void;
     setLocalValue(value: string): void;
     setDisabled(disabled: boolean): Promise<boolean>;

@@ -410,6 +410,7 @@ var metricValueStyles_css_default = `/*
 
 .metric-value {
   text-wrap: nowrap;
+  user-select: text;
 }
 
 .metric-value.dim {
@@ -6012,7 +6013,6 @@ var liveMetricsView_css_default = `/*
   font-size: var(--sys-typescale-body4-size);
   line-height: var(--sys-typescale-body4-line-height);
   font-weight: var(--ref-typeface-weight-regular);
-  user-select: text;
 }
 
 .live-metrics-view {
@@ -6295,6 +6295,7 @@ var liveMetricsView_css_default = `/*
 
 .collection-period-range {
   font-weight: var(--ref-typeface-weight-medium);
+  user-select: text;
 }
 
 devtools-link {
@@ -6348,6 +6349,7 @@ devtools-link {
   border-top: var(--sys-size-1) solid var(--sys-color-divider);
   padding: var(--sys-size-4) var(--sys-size-3);
   margin-left: var(--subpart-table-margin);
+  user-select: text;
 }
 
 .subpart-table-row {
@@ -6378,7 +6380,6 @@ devtools-link {
   font-size: var(--sys-typescale-body4-size);
   line-height: var(--sys-typescale-body4-line-height);
   font-weight: var(--ref-typeface-weight-regular);
-  user-select: text;
 
   main {
     width: var(--sys-size-30);
@@ -6601,6 +6602,7 @@ details.environment-recs[open] > summary::before {
   display: grid;
   column-gap: var(--sys-size-3);
   white-space: nowrap;
+  user-select: text;
 }
 
 .subpart-table-row {

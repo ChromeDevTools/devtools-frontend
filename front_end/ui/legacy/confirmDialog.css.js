@@ -11,7 +11,7 @@ export default `/*
 
 .widget {
   box-sizing: border-box;
-  max-width: 400px;
+  max-width: var(--sys-size-32);
   overflow: hidden;
 }
 
@@ -35,16 +35,6 @@ export default `/*
   display: flex;
   flex-direction: row-reverse;
   gap: var(--sys-size-5);
-}
-
-/* Ensure the button has a minimum width */
-.button button {
-  min-width: 100px; /* Increased minimum width for better appearance */
-}
-
-.reason {
-  color: var(--sys-color-error);
-  margin-top: 10px; /* Added top margin for better spacing */
 }
 
 /* Added white-space property to handle text overflow */
